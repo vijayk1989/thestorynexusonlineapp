@@ -21,7 +21,8 @@ This file tracks the migration from the desktop app to the hosted, editor-first 
   - [x] Implement and verify editing story title, author, language, and synopsis and renaming chapters on local Postgres.
   - [x] Implement and verify chapter reordering and confirmed story and chapter deletion on local Postgres. Cover concurrent saves and ordering changes.
   - [x] Apply Neon migrations through 007 and verify the preview Worker role's grants.
-  - [ ] Deploy the updated preview Worker and repeat the hosted two-account smoke test.
+  - [x] Deploy the updated preview Worker at `preview.thestorynexusapp.com`.
+  - [ ] Repeat the hosted two-account smoke test against the updated release.
 - [x] Bring story JSON import and export to the local Postgres workspace for stories, chapters, and serialized Lexical content. Expand coverage when each related feature moves.
 - [x] Save manual SceneBeats and accepted prose in Postgres chapters. Verify editor nodes across reload and export.
 - [x] Move the text prompt library, prompt JSON transfer, writer defaults, and per-SceneBeat prompt selection to local Postgres. Keep built-in prompts versioned in the app.
@@ -51,4 +52,4 @@ After migrating templates and prose drafts, the Postgres build, 31 unit tests, 1
 
 The live LM Studio suite now covers SceneBeat and Brainstorm. Both tests passed. Brainstorm generated two replies from a template and a follow-up, sent the first exchange as context, and restored both replies from Postgres after reload.
 
-The hosted migration, deployment, and two-account hosted smoke test remain pending.
+On 2026-12-02, preview database migrations 002 through 007 and the Worker grants were applied. The Postgres build, 31 unit tests, and 18 Chromium tests passed before the updated Worker was deployed. The signed-in two-account check against that release remains pending.
