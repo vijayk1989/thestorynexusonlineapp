@@ -35,8 +35,8 @@ function focusSceneBeatCommandInput(nodeKey: string): void {
     requestAnimationFrame(tryFocus);
 }
 
-export function $insertSceneBeatBelowSelection(): string {
-    const beatNode = $createSceneBeatNode();
+export function $insertSceneBeatBelowSelection(sceneBeatId = ""): string {
+    const beatNode = $createSceneBeatNode(sceneBeatId);
     const paragraphNode = $createParagraphNode();
     const selection = $getSelection();
 

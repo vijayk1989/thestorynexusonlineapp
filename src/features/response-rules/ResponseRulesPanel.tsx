@@ -22,17 +22,27 @@ import { ResponseTextPreview } from "./ResponseTextPreview";
 export function ResponseRulesPanel() {
   const { settings, initialize, isInitialized, updatePromptDefaults } =
     useAIStore();
+  useEffect(() => {
+    if (!isInitialized) void initialize();
+  }, [initialize, isInitialized]);
+  return <ResponseRulesEditor savedRules={settings?.responseRules} ready={!!settings}
+    onSave={(responseRules) => updatePromptDefaults({ responseRules })} selectionTools />;
+}
+
+export function ResponseRulesEditor({ savedRules, ready, onSave, selectionTools = false }: {
+  savedRules?: ResponseRule[];
+  ready: boolean;
+  onSave: (rules: ResponseRule[]) => Promise<unknown>;
+  selectionTools?: boolean;
+}) {
   const [rules, setRules] = useState<ResponseRule[]>([]);
   const [saving, setSaving] = useState(false);
   const [testText, setTestText] = useState("Hello\u2800world");
   const [target, setTarget] = useState<"sceneBeat" | "brainstorm">("sceneBeat");
 
   useEffect(() => {
-    if (!isInitialized) void initialize();
-  }, [initialize, isInitialized]);
-  useEffect(() => {
-    if (settings) setRules(getResponseRules(settings.responseRules));
-  }, [settings]);
+    if (ready) setRules(getResponseRules(savedRules));
+  }, [ready, savedRules]);
 
   const update = (index: number, patch: Partial<ResponseRule>) =>
     setRules((previous) =>
@@ -50,10 +60,10 @@ export function ResponseRulesPanel() {
   const save = async () => {
     setSaving(true);
     try {
-      await updatePromptDefaults({ responseRules: rules });
+      await onSave(rules);
       toast.success("Response rules saved");
-    } catch {
-      toast.error("Could not save response rules");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save response rules");
     } finally {
       setSaving(false);
     }
@@ -266,7 +276,7 @@ export function ResponseRulesPanel() {
         <Button
           onClick={save}
           disabled={
-            !settings || saving || rules.some((rule) => responseRuleError(rule))
+            !ready || saving || rules.some((rule) => responseRuleError(rule))
           }
         >
           <Save className="mr-2 h-4 w-4" />
@@ -312,8 +322,7 @@ export function ResponseRulesPanel() {
           without surrounding slashes; replacement supports $1 and $&amp;. Rules
           take effect on the next generation after saving. Italic rules keep
           Markdown markers in stored responses and create real italics when
-          accepted into the editor. Apply response rules in the selection menu
-          runs enabled SceneBeat rules on existing text without an LLM request.
+          accepted into the editor.{selectionTools && " Apply response rules in the selection menu runs enabled SceneBeat rules on existing text without an LLM request."}
         </p>
       </div>
     </div>

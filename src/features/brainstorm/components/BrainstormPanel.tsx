@@ -1,3 +1,4 @@
+import { isEditorE2E } from "@/features/ai/previewAi";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, ChevronDown, Edit2, Plus, Trash2 } from "lucide-react";
@@ -152,9 +153,11 @@ export function BrainstormPanel({
                         ))}
                     </DropdownMenuContent>
                 </DropdownMenu>
-                <Button variant="outline" size="icon" onClick={() => createNewChat(storyId)} title="New Chat">
-                    <Plus className="h-4 w-4" />
-                </Button>
+                {isEditorE2E && (
+                    <Button variant="outline" size="icon" onClick={() => createNewChat(storyId)} title="New Chat">
+                        <Plus className="h-4 w-4" />
+                    </Button>
+                )}
             </div>
             <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
                 {selectedChat ? (
@@ -165,8 +168,10 @@ export function BrainstormPanel({
                     />
                 ) : (
                     <div className="flex items-center justify-center h-full flex-col gap-4 text-muted-foreground p-4 text-center">
-                        <p>No chat selected. Select an existing chat or create a new one.</p>
-                        <Button onClick={() => createNewChat(storyId)}>Start New Brainstorm</Button>
+                        <p>{isEditorE2E
+                            ? "No chat selected. Select an existing chat or create a new one."
+                            : "Select a saved chat. AI generation is unavailable in this preview."}</p>
+                        {isEditorE2E && <Button onClick={() => createNewChat(storyId)}>Start New Brainstorm</Button>}
                     </div>
                 )}
             </div>

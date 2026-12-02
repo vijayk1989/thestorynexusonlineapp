@@ -105,7 +105,7 @@ function extractModels(data: any): LocalLlmModel[] {
   }
 
   if (Array.isArray(data?.models)) {
-    const loadedLlmModels = data.models
+    return data.models
       .filter((model: any) => model?.type === "llm")
       .flatMap((model: any) => {
         const instances = Array.isArray(model.loaded_instances) ? model.loaded_instances : [];
@@ -114,18 +114,6 @@ function extractModels(data: any): LocalLlmModel[] {
           name: String(model.display_name || model.name || model.key || instance.id || ""),
         }));
       })
-      .filter((model: LocalLlmModel) => model.id);
-
-    if (loadedLlmModels.length > 0) {
-      return loadedLlmModels;
-    }
-
-    return data.models
-      .filter((model: any) => model?.type === "llm")
-      .map((model: any) => ({
-        id: String(model.key || model.id || model.name || ""),
-        name: String(model.display_name || model.name || model.key || ""),
-      }))
       .filter((model: LocalLlmModel) => model.id);
   }
 

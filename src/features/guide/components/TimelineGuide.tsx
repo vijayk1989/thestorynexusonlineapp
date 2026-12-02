@@ -1,5 +1,6 @@
 import type React from "react";
 import { BadgeCheck, Clock, Link2, ListTree, PanelRightOpen, Sparkles } from "lucide-react";
+import { isEditorE2E } from "@/features/ai/previewAi";
 
 export default function TimelineGuide() {
     return (
@@ -40,11 +41,13 @@ export default function TimelineGuide() {
                         title="Manual Events"
                         body="Use New Event when you want to record a plot beat yourself. Add a title, summary, chapter, participants, location, and optional time label."
                     />
-                    <GuideCard
-                        icon={<Sparkles className="h-5 w-5 text-primary" />}
-                        title="Extract From Chapter"
-                        body="Use Extract in the editor and choose Timeline. The AI returns structured events that are saved into the Timeline after you accept them."
-                    />
+                    {isEditorE2E && (
+                        <GuideCard
+                            icon={<Sparkles className="h-5 w-5 text-primary" />}
+                            title="Extract From Chapter"
+                            body="Use Extract in the editor and choose Timeline. The AI returns structured events that are saved into the Timeline after you accept them."
+                        />
+                    )}
                 </div>
             </section>
 

@@ -1,3 +1,4 @@
+import { isEditorE2E } from "@/features/ai/previewAi";
 import type {
   LexicalNode,
   NodeKey,
@@ -126,16 +127,18 @@ function ImageGenerationComponent({
   );
 
   useEffect(() => {
+    if (!isEditorE2E) return;
     fetchPrompts().catch(() => undefined);
   }, [fetchPrompts]);
 
   useEffect(() => {
-    if (currentStoryId) {
+    if (isEditorE2E && currentStoryId) {
       loadGallery(currentStoryId).catch(() => undefined);
     }
   }, [currentStoryId, loadGallery]);
 
   useEffect(() => {
+    if (!isEditorE2E) return;
     db.aiSettings.toArray().then((settings) => {
       const current = selectImageSettings(settings);
       if (!current) return;
@@ -275,7 +278,10 @@ function ImageGenerationComponent({
         </div>
       </div>
 
-      {!collapsed && (
+      {!collapsed && !isEditorE2E && (
+        <div className="whitespace-pre-wrap px-3 py-2 text-sm">{prompt || "No saved image prompt."}</div>
+      )}
+      {!collapsed && isEditorE2E && (
         <div className="space-y-4 p-3">
           <div className="grid gap-3 md:grid-cols-2">
             <div className="space-y-2">

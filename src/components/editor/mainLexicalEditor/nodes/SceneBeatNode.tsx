@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import type { LexicalNode, NodeKey } from "lexical";
-import { Suspense, useCallback, useRef } from "react";
+import { Suspense, useCallback, useContext, useRef } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext.js";
 import {
     $applyNodeReplacement,
@@ -16,6 +16,7 @@ import {
 import type { SceneBeat } from "@/types/story";
 
 import { SceneBeatBlock } from "./scene-beat/SceneBeatBlock";
+import { PostgresSceneBeat, PostgresSceneBeatContext } from "./scene-beat/PostgresSceneBeat";
 import type {
     SceneBeatNodeSnapshot,
     SerializedSceneBeatNode,
@@ -24,6 +25,12 @@ import type {
 export type { SceneBeatNodeSnapshot, SerializedSceneBeatNode };
 
 export const SCENE_BEAT_SNAPSHOT_TAG = "scene-beat-snapshot";
+
+function SceneBeatView({ nodeKey, initialSnapshot }: { nodeKey: NodeKey; initialSnapshot: SceneBeatNodeSnapshot }) {
+    const story = useContext(PostgresSceneBeatContext);
+    return story ? <PostgresSceneBeat nodeKey={nodeKey} snapshot={initialSnapshot} story={story} />
+        : <SceneBeatComponent nodeKey={nodeKey} initialSnapshot={initialSnapshot} />;
+}
 
 function SceneBeatComponent({
     nodeKey,
@@ -199,7 +206,7 @@ export class SceneBeatNode extends DecoratorNode<JSX.Element> {
     decorate(): JSX.Element {
         return (
             <Suspense fallback={null}>
-                <SceneBeatComponent
+                <SceneBeatView
                     nodeKey={this.__key}
                     initialSnapshot={this.getSnapshot()}
                 />

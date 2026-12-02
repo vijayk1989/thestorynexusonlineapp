@@ -1,3 +1,4 @@
+import { isEditorE2E } from "@/features/ai/previewAi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     BookOpen,
@@ -117,7 +118,7 @@ export default function EditorWorkspace() {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const siteBackupInputRef = useRef<HTMLInputElement>(null);
 
-    const { stories, fetchStories, getStory, currentStory, createStory, deleteStory, setCurrentStory } = useStoryStore();
+    const { stories, fetchStories, getStory, currentStory, createStory, updateStory, deleteStory, setCurrentStory } = useStoryStore();
     const {
         chapters,
         currentChapter,
@@ -668,6 +669,7 @@ export default function EditorWorkspace() {
                 story={editingStory}
                 open={!!editingStory}
                 onOpenChange={(open) => !open && setEditingStory(null)}
+                onSave={updateStory}
             />
 
             <ChapterDialog
@@ -771,15 +773,19 @@ function EditorLeftRail({
     onDragEnd: (event: DragEndEvent) => void;
     sensors: ReturnType<typeof useSensors>;
 }) {
+    const [storyActionsOpen, setStoryActionsOpen] = useState(false);
+
     return (
         <aside className="sticky top-0 flex h-screen min-h-0 flex-col border-r border-border bg-surface">
             <div className="border-b border-border p-4">
-                <div className="mb-4 flex items-center gap-2 text-primary">
+                <div className="flex items-center gap-2 text-primary">
                     <BookOpen className="h-5 w-5" />
                     <div className="font-heading text-lg font-semibold tracking-wide">
                         The Story Nexus
                     </div>
                 </div>
+
+                <p className="mb-4 mt-1 text-xs text-muted-foreground">Drafts are saved in this browser.</p>
 
                 <Label className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                     Current Story
@@ -798,9 +804,9 @@ function EditorLeftRail({
                         </SelectContent>
                     </Select>
 
-                    <DropdownMenu>
+                    <DropdownMenu open={storyActionsOpen} onOpenChange={setStoryActionsOpen}>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="icon" className="h-9 w-9 shrink-0">
+                            <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" aria-label="Story actions">
                                 <MoreHorizontal className="h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
@@ -812,7 +818,10 @@ function EditorLeftRail({
                                         New Story
                                     </DropdownMenuItem>
                                 }
-                                onCreated={onCreatedStory}
+                                onCreated={(storyId) => {
+                                    setStoryActionsOpen(false);
+                                    onCreatedStory(storyId);
+                                }}
                             />
                             <DropdownMenuItem onClick={onImportClick}>
                                 <Import className="mr-2 h-4 w-4" />
@@ -1151,15 +1160,17 @@ function ChapterSummaryDialog({
                         </div>
                     )}
                     <DialogFooter className="gap-2 sm:justify-between">
-                        <AIGenerateMenu
-                            isGenerating={isGenerating}
-                            isLoading={isLoading}
-                            error={error}
-                            prompts={prompts}
-                            promptType="gen_summary"
-                            buttonText="Generate Summary"
-                            onGenerate={onGenerate}
-                        />
+                        {isEditorE2E && (
+                            <AIGenerateMenu
+                                isGenerating={isGenerating}
+                                isLoading={isLoading}
+                                error={error}
+                                prompts={prompts}
+                                promptType="gen_summary"
+                                buttonText="Generate Summary"
+                                onGenerate={onGenerate}
+                            />
+                        )}
                         <div className="flex flex-wrap justify-end gap-2">
                             {hasGeneratedSummary && (
                                 <>

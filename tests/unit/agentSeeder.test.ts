@@ -67,6 +67,7 @@ describe("agent seeding", () => {
       id: "duplicate-prose-writer",
       name: originalAgent!.name,
       role: originalAgent!.role,
+      createdAt: new Date(originalAgent!.createdAt.getTime() + 1),
     });
     await db.agentPresets.add(duplicateAgent);
 
@@ -116,10 +117,9 @@ function pipeline(id: string, name: string, isSystem: boolean): PipelinePreset {
   };
 }
 
-function agent(overrides: Pick<AgentPreset, "id" | "name" | "role">): AgentPreset {
+function agent(overrides: Pick<AgentPreset, "id" | "name" | "role" | "createdAt">): AgentPreset {
   return {
     ...overrides,
-    createdAt: new Date(),
     model: {
       id: "test-model",
       provider: "openrouter",

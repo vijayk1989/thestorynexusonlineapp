@@ -304,7 +304,7 @@ export interface AISettings extends BaseEntity {
 }
 
 export type MediaAssetKind = "generated" | "uploaded" | "imported";
-export type MediaAssetStorageBackend = "tauri_file" | "indexeddb_blob";
+export type MediaAssetStorageBackend = "indexeddb_blob";
 export type MediaAssetSource = "comfyui" | "openrouter" | "upload" | "import";
 export type ImageGenerationMode = "txt2img" | "img2img";
 export type ImageGenerationProvider = "comfyui" | "openrouter";

@@ -106,12 +106,6 @@ export class IndexedDbAssetStorage implements AssetStorage {
     }
 }
 
-export class TauriFileAssetStorage extends IndexedDbAssetStorage {
-    // Placeholder implementation for the shared app-facing interface. The browser-safe
-    // IndexedDB backend remains active until the Tauri filesystem/plugin permissions
-    // and asset protocol are configured in the desktop shell.
-}
-
 export const assetRepository: AssetStorage = new IndexedDbAssetStorage();
 
 async function normalizeAssetBytes(input: SaveAssetInput): Promise<{ blob: Blob; mimeType: string }> {

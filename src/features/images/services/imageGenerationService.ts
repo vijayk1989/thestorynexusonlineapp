@@ -1,3 +1,4 @@
+import { requireAiProviders } from "@/features/ai/previewAi";
 import { db } from "@/services/database";
 import { createPromptParser } from "@/features/prompts/services/promptParser";
 import { assetRepository, type SaveAssetInput } from "./assetStorage";
@@ -34,6 +35,7 @@ async function getImageGenerationSettings(): Promise<AISettings | undefined> {
 }
 
 export async function fetchOpenRouterImageModels(): Promise<ImageGenerationModel[]> {
+    requireAiProviders();
     const settings = await getImageGenerationSettings();
     if (!settings?.openrouterKey?.trim()) {
         throw new Error("OpenRouter API key is not set");
@@ -72,6 +74,7 @@ export async function persistOpenRouterImageModels(): Promise<ImageGenerationMod
 }
 
 export async function generateImage(request: ImageGenerationRequest): Promise<ImageGenerationResult> {
+    requireAiProviders();
     const createdAt = new Date();
     const generation: ImageGenerationRecord = {
         id: crypto.randomUUID(),

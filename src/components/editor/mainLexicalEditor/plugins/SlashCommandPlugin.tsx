@@ -1,3 +1,4 @@
+import { isEditorE2E } from "@/features/ai/previewAi";
 /**
  * SlashCommandPlugin — Notion-style slash command menu for the clean editor.
  *
@@ -78,12 +79,12 @@ function removeSlashCommandText(): void {
     node.spliceText(startOffset, tokenLength, "");
 }
 
-const SLASH_COMMANDS: SlashCommandItem[] = [
+const SLASH_COMMANDS = [
     {
         key: "scene-beat",
         name: "Scene Beat",
         icon: <Bot className="h-4 w-4" />,
-        description: "Insert a scene beat for AI generation",
+        description: "Insert a scene beat to plan what happens next",
         onSelect: (editor: LexicalEditor) => {
             editor.update(() => {
                 removeSlashCommandText();
@@ -109,7 +110,11 @@ const SLASH_COMMANDS: SlashCommandItem[] = [
             });
         },
     },
-];
+] satisfies SlashCommandItem[];
+
+const availableCommands = isEditorE2E
+    ? SLASH_COMMANDS
+    : SLASH_COMMANDS.filter((command) => command.key !== "image-generation");
 
 /* ─── component ───────────────────────────────────────────── */
 
@@ -122,12 +127,12 @@ export function SlashCommandPlugin(): JSX.Element | null {
     const menuRef = useRef<HTMLDivElement>(null);
 
     const filteredCommands = slashCommandText
-        ? SLASH_COMMANDS.filter(
+        ? availableCommands.filter(
               (cmd) =>
                   cmd.name.toLowerCase().includes(slashCommandText.toLowerCase()) ||
                   cmd.description.toLowerCase().includes(slashCommandText.toLowerCase()),
           )
-        : SLASH_COMMANDS;
+        : availableCommands;
 
     const resetMenu = useCallback(() => {
         setShowMenu(false);

@@ -1,3 +1,4 @@
+import { isEditorE2E } from "@/features/ai/previewAi";
 import { useSBStore, useSBStoreApi } from "@/features/scenebeats/stores/useSceneBeatInstanceStore";
 import { useSceneBeatGeneration } from "@/features/scenebeats/hooks/useSceneBeatGeneration";
 import { SceneBeatHeader } from "./SceneBeatHeader";
@@ -67,7 +68,7 @@ export function SceneBeatBlock({
             </div>
           )}
 
-          <SceneBeatContextPanel />
+          {isEditorE2E && <SceneBeatContextPanel />}
 
           <SceneBeatActionBar
             prompts={generation.prompts}
@@ -91,7 +92,7 @@ export function SceneBeatBlock({
         </>
       )}
 
-      <SceneBeatDialogs generation={generation} />
+      {isEditorE2E && <SceneBeatDialogs generation={generation} />}
     </div>
   );
 }

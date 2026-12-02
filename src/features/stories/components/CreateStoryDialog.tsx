@@ -17,21 +17,27 @@ import { PlusCircle } from "lucide-react";
 
 interface CreateStoryDialogProps {
     trigger?: React.ReactNode;
+    create?: ReturnType<typeof useStoryStore.getState>["createStory"];
     onCreated?: (storyId: string) => void;
 }
 
-export function CreateStoryDialog({ trigger, onCreated }: CreateStoryDialogProps = {}) {
+export function CreateStoryDialog({ trigger, create, onCreated }: CreateStoryDialogProps = {}) {
     const [open, setOpen] = useState(false);
     const [title, setTitle] = useState("");
     const [author, setAuthor] = useState("");
     const [language, setLanguage] = useState("English");
     const [synopsis, setSynopsis] = useState("");
+    const [error, setError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const createStory = useStoryStore((state) => state.createStory);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmitting) return;
+        setError("");
+        setIsSubmitting(true);
         try {
-            const storyId = await createStory({
+            const storyId = await (create ?? createStory)({
                 title,
                 author,
                 language,
@@ -45,7 +51,9 @@ export function CreateStoryDialog({ trigger, onCreated }: CreateStoryDialogProps
             setLanguage("English");
             setSynopsis("");
         } catch (error) {
-            console.error("Failed to create story:", error);
+            setError(error instanceof Error ? error.message : "Failed to create story.");
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -114,8 +122,9 @@ export function CreateStoryDialog({ trigger, onCreated }: CreateStoryDialogProps
                             />
                         </div>
                     </div>
+                    {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
                     <DialogFooter>
-                        <Button type="submit">Create Story</Button>
+                        <Button type="submit" disabled={isSubmitting}>Create Story</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>

@@ -505,7 +505,7 @@ export async function seedSystemAgents(force: boolean = false): Promise<void> {
 }
 
 /**
- * Removes duplicate system agents and pipelines, keeping only the first of each name.
+ * Removes duplicate system presets, keeping the oldest agent of each name.
  */
 export async function cleanupDuplicateSystemPresets(): Promise<{ agentsRemoved: number; pipelinesRemoved: number }> {
     console.log('[AgentSeeder] Cleaning up duplicate system presets...');
@@ -516,7 +516,7 @@ export async function cleanupDuplicateSystemPresets(): Promise<{ agentsRemoved: 
     // Clean up duplicate agents
     const allSystemAgents = await db.agentPresets
         .filter(a => a.isSystem === true)
-        .toArray();
+        .sortBy('createdAt');
     
     const seenAgentNames = new Set<string>();
     const agentIdsToDelete: string[] = [];

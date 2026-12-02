@@ -11,11 +11,12 @@ import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin.js";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
 import { useChapterStore } from "@/features/chapters/stores/useChapterStore";
+import { isEditorE2E } from "@/features/ai/previewAi";
 import { useEditorSaveStatusStore, type EditorSaveStatus } from "@/features/editor/stores/useEditorSaveStatusStore";
 import { useStoryContext } from "@/features/stories/context/StoryContext";
 import { cn } from "@/lib/utils";
 
-import { mainLexicalEditorConfig } from "./editorConfig";
+import { mainLexicalEditorConfig, postgresEditorNodes } from "./editorConfig";
 import { FloatingToolbarPlugin } from "./floatingToolbar/FloatingToolbarPlugin";
 import { AssetImageInsertPlugin } from "./plugins/AssetImageInsertPlugin";
 import { ChapterContentPlugin } from "./plugins/ChapterContentPlugin";
@@ -30,15 +31,22 @@ import { GeneratedProsePlugin } from "./plugins/GeneratedProsePlugin";
 
 type MainLexicalEditorProps = {
     maximizeButton?: ReactNode;
+    remote?: {
+        chapter: { title: string; content: string };
+        status: EditorSaveStatus;
+        onChange: (content: string) => void;
+    };
 };
 
-export function MainLexicalEditor({ maximizeButton }: MainLexicalEditorProps) {
+export function MainLexicalEditor({ maximizeButton, remote }: MainLexicalEditorProps) {
     const { currentChapterId } = useStoryContext();
     const { currentChapter, getChapter } = useChapterStore();
     const { status } = useEditorSaveStatusStore();
     const [wordCount, setWordCount] = useState(0);
     const [isSimpleWriting, setIsSimpleWriting] = useState(false);
     const [floatingAnchorElem, setFloatingAnchorElem] = useState<HTMLElement | null>(null);
+    const localWorkspace = !remote;
+    const activeChapter = remote?.chapter ?? currentChapter;
 
     const onScrollerRef = useCallback((elem: HTMLDivElement | null) => {
         if (elem !== null) {
@@ -47,12 +55,12 @@ export function MainLexicalEditor({ maximizeButton }: MainLexicalEditorProps) {
     }, []);
 
     useEffect(() => {
-        if (currentChapterId) {
+        if (localWorkspace && currentChapterId) {
             getChapter(currentChapterId);
         }
-    }, [currentChapterId, getChapter]);
+    }, [currentChapterId, getChapter, localWorkspace]);
 
-    if (!currentChapterId || !currentChapter) {
+    if (!activeChapter || (localWorkspace && !currentChapterId)) {
         return (
             <div className="flex h-full items-center justify-center">
                 <p className="text-muted-foreground">Select a chapter to start editing</p>
@@ -60,29 +68,33 @@ export function MainLexicalEditor({ maximizeButton }: MainLexicalEditorProps) {
         );
     }
 
+    const editorConfig = remote
+        ? { ...mainLexicalEditorConfig, nodes: postgresEditorNodes, editorState: remote.chapter.content }
+        : mainLexicalEditorConfig;
+
     return (
-        <LexicalComposer initialConfig={mainLexicalEditorConfig}>
+        <LexicalComposer initialConfig={editorConfig}>
             <div className="sn-main-editor-shell">
                 <div className="sn-main-editor-header">
                     <div className="min-w-0 flex-1">
                         <div className="truncate font-heading text-lg font-semibold text-primary">
-                            {currentChapter.title}
+                            {activeChapter.title}
                         </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                         <div className="sn-main-editor-header-word-count">
                             {wordCount} {wordCount === 1 ? "word" : "words"}
                         </div>
-                        <SimpleWriteButton onStreamingChange={setIsSimpleWriting} />
-                        <SaveStatusIndicator status={status} />
+                        {localWorkspace && isEditorE2E && <SimpleWriteButton onStreamingChange={setIsSimpleWriting} />}
+                        <SaveStatusIndicator status={remote?.status ?? status} />
                         {maximizeButton}
                     </div>
                 </div>
 
                 <div className={cn("sn-main-editor", isSimpleWriting && "sn-main-editor-streaming")}>
                     <EditorInteractivityGuard disabled={isSimpleWriting} />
-                    <StoryToolbarPlugin />
-                    <ChapterContentPlugin />
+                    <StoryToolbarPlugin postgres={!!remote} />
+                    {remote ? <WatchEditorContent onChange={remote.onChange} /> : <ChapterContentPlugin />}
                     <RichTextPlugin
                         contentEditable={
                             <div className="sn-main-editor-scroller" ref={onScrollerRef}>
@@ -102,18 +114,39 @@ export function MainLexicalEditor({ maximizeButton }: MainLexicalEditorProps) {
                     <HistoryPlugin />
                     <GeneratedProsePlugin />
                     <ListPlugin />
-                    <SceneBeatShortcutPlugin />
-                    <AssetImageInsertPlugin />
-                    <LorebookHighlightPlugin />
-                    <SlashCommandPlugin />
-                    <FloatingToolbarPlugin anchorElem={floatingAnchorElem} />
-                    {import.meta.env.VITE_E2E === "true" ? <EditorE2EBridge /> : null}
+                    <SceneBeatShortcutPlugin postgres={!!remote} />
+                    {localWorkspace && (
+                        <>
+                            <AssetImageInsertPlugin />
+                            <LorebookHighlightPlugin />
+                            <SlashCommandPlugin />
+                            <FloatingToolbarPlugin anchorElem={floatingAnchorElem} />
+                            {isEditorE2E && <EditorE2EBridge />}
+                        </>
+                    )}
                     <AutoFocusPlugin />
                     <WordCountPlugin onChange={setWordCount} />
                 </div>
             </div>
         </LexicalComposer>
     );
+}
+
+function WatchEditorContent({ onChange }: { onChange: (content: string) => void }) {
+    const [editor] = useLexicalComposerContext();
+
+    useEffect(() => {
+        let previousContent = JSON.stringify(editor.getEditorState().toJSON());
+        return editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
+            if (!dirtyElements.size && !dirtyLeaves.size) return;
+            const content = JSON.stringify(editorState.toJSON());
+            if (content === previousContent) return;
+            previousContent = content;
+            onChange(content);
+        });
+    }, [editor, onChange]);
+
+    return null;
 }
 
 function EditorInteractivityGuard({ disabled }: { disabled: boolean }) {

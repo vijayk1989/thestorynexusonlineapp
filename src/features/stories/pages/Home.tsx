@@ -10,7 +10,7 @@ import { Upload } from "lucide-react";
 import { storyExportService } from "@/services/storyExportService";
 
 export default function Home() {
-    const { stories, fetchStories } = useStoryStore();
+    const { stories, fetchStories, updateStory } = useStoryStore();
     const { resetContext } = useStoryContext();
     const [editingStory, setEditingStory] = useState<Story | null>(null);
     const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -101,8 +101,9 @@ export default function Home() {
                     story={editingStory}
                     open={editDialogOpen}
                     onOpenChange={setEditDialogOpen}
+                    onSave={updateStory}
                 />
             </div>
         </div>
     );
-} 
+}

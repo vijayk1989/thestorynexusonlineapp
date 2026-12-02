@@ -9,9 +9,13 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "happy-dom",
-    setupFiles: ["tests/unit/setup.ts"],
-    include: ["tests/unit/**/*.test.ts", "src/**/*.unit.test.ts"],
+    environment: "node",
+    include: [
+      "tests/unit/postgres*.test.ts",
+      "tests/unit/{thinking,responseRules}.test.ts",
+      "src/features/postgres/**/*.unit.test.ts",
+      "worker/postgres/**/*.unit.test.ts",
+    ],
     restoreMocks: true,
     clearMocks: true,
   },

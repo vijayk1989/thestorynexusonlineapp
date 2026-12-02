@@ -1,3 +1,4 @@
+import { isEditorE2E } from "@/features/ai/previewAi";
 /**
  * SceneBeat action bar — agentic/multi-model toggles, prompt select,
  * preview/edit buttons, generate button, accept/reject buttons.
@@ -91,70 +92,72 @@ export function SceneBeatActionBar({
 
     return (
         <div className="p-2 md:p-3 border-t flex flex-col gap-2">
-            {/* Mode toggles row */}
-            <div className="flex flex-wrap items-center gap-2 md:gap-4 text-xs md:text-sm">
-                <div className="flex items-center gap-2">
-                    <Bot className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
-                    <span className="hidden sm:inline text-muted-foreground">Agentic Mode</span>
-                    <span className="sm:hidden text-muted-foreground">Agent</span>
-                    <Switch
-                        checked={agenticMode}
-                        onCheckedChange={(v) => set({ agenticMode: v as boolean })}
-                    />
-                </div>
-                <div className="flex items-center gap-2">
-                    <Sparkles className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
-                    <span className="hidden sm:inline text-muted-foreground">Multi-Model</span>
-                    <span className="sm:hidden text-muted-foreground">Multi</span>
-                    <Switch
-                        checked={useMultiModel}
-                        onCheckedChange={(v) => set({ useMultiModel: v as boolean })}
-                    />
-                </div>
-            </div>
-
-            <div role="group" aria-label="SceneBeat prompt settings" className="flex flex-wrap items-center gap-2">
-                {agenticMode ? <>
-                        {/* Pipeline selector */}
-                        <select
-                            className="h-10 border rounded px-2 py-1 text-xs md:text-sm bg-background"
-                            value={selectedPipeline?.name || ''}
-                            onChange={(e) => {
-                                const pipeline = availablePipelines.find((p) => p.name === e.target.value);
-                                set({ selectedPipeline: pipeline || null });
-                            }}
-                        >
-                            <option value="">Select Pipeline</option>
-                            {availablePipelines.map((p) => (
-                                <option key={p.name} value={p.name}>{p.name}</option>
-                            ))}
-                        </select>
-
-                </> : <>
-                        <PromptSelectMenu
-                            className="h-10 p-0 [&>button]:h-full [&>button]:py-0"
-                            isLoading={promptsLoading}
-                            error={promptsError}
-                            prompts={prompts}
-                            promptType="scene_beat"
-                            selectedPrompt={selectedPrompt}
-                            selectedModel={selectedModel}
-                            onSelect={handlePromptSelect}
+            {isEditorE2E && (<>
+                {/* Mode toggles row */}
+                <div className="flex flex-wrap items-center gap-2 md:gap-4 text-xs md:text-sm">
+                    <div className="flex items-center gap-2">
+                        <Bot className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
+                        <span className="hidden sm:inline text-muted-foreground">Agentic Mode</span>
+                        <span className="sm:hidden text-muted-foreground">Agent</span>
+                        <Switch
+                            checked={agenticMode}
+                            onCheckedChange={(v) => set({ agenticMode: v as boolean })}
                         />
-                        <div className="min-w-0 w-full sm:w-48">
-                            <UniversalSystemPromptSelect
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Sparkles className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
+                        <span className="hidden sm:inline text-muted-foreground">Multi-Model</span>
+                        <span className="sm:hidden text-muted-foreground">Multi</span>
+                        <Switch
+                            checked={useMultiModel}
+                            onCheckedChange={(v) => set({ useMultiModel: v as boolean })}
+                        />
+                    </div>
+                </div>
+
+                <div role="group" aria-label="SceneBeat prompt settings" className="flex flex-wrap items-center gap-2">
+                    {agenticMode ? <>
+                            {/* Pipeline selector */}
+                            <select
+                                className="h-10 border rounded px-2 py-1 text-xs md:text-sm bg-background"
+                                value={selectedPipeline?.name || ''}
+                                onChange={(e) => {
+                                    const pipeline = availablePipelines.find((p) => p.name === e.target.value);
+                                    set({ selectedPipeline: pipeline || null });
+                                }}
+                            >
+                                <option value="">Select Pipeline</option>
+                                {availablePipelines.map((p) => (
+                                    <option key={p.name} value={p.name}>{p.name}</option>
+                                ))}
+                            </select>
+
+                    </> : <>
+                            <PromptSelectMenu
+                                className="h-10 p-0 [&>button]:h-full [&>button]:py-0"
+                                isLoading={promptsLoading}
+                                error={promptsError}
                                 prompts={prompts}
-                                value={universalSystemPromptId}
-                                onValueChange={(id) => set({
-                                    universalSystemPromptId: id,
-                                    previewMessages: undefined,
-                                    previewError: null,
-                                })}
-                                disabled={promptsLoading || streaming || isParallelGenerating}
+                                promptType="scene_beat"
+                                selectedPrompt={selectedPrompt}
+                                selectedModel={selectedModel}
+                                onSelect={handlePromptSelect}
                             />
-                        </div>
-                </>}
-            </div>
+                            <div className="min-w-0 w-full sm:w-48">
+                                <UniversalSystemPromptSelect
+                                    prompts={prompts}
+                                    value={universalSystemPromptId}
+                                    onValueChange={(id) => set({
+                                        universalSystemPromptId: id,
+                                        previewMessages: undefined,
+                                        previewError: null,
+                                    })}
+                                    disabled={promptsLoading || streaming || isParallelGenerating}
+                                />
+                            </div>
+                    </>}
+                </div>
+            </>)}
             <div role="group" aria-label="SceneBeat input actions" className="flex flex-wrap items-center gap-2">
                 {currentStoryId && <PromptDraftMenu
                     snapshot={{ storyId: currentStoryId, chapterId: currentChapterId || undefined, chapterTitle, source: 'scene_beat', content: command, promptId: selectedPrompt?.id, model: selectedModel || undefined }}
@@ -168,7 +171,7 @@ export function SceneBeatActionBar({
                         }
                     }}
                 />}
-                {agenticMode ? <>
+                {isEditorE2E && (agenticMode ? <>
                         {/* Generate with Pipeline */}
                         <Button
                             onClick={onAgenticGenerate}
@@ -275,7 +278,7 @@ export function SceneBeatActionBar({
                                 </>
                             )}
                         </Button>
-                </>}
+                </>)}
             </div>
 
             {/* Agentic progress */}
@@ -298,15 +301,17 @@ export function SceneBeatActionBar({
                     <Button variant="outline" size="sm" onClick={onReject} className="h-10 text-xs md:text-sm" data-testid="scene-beat-reject">
                         Reject
                     </Button>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-10 text-xs md:text-sm"
-                        onClick={() => set({ showRegenerateDialog: true })}
-                    >
-                        <RefreshCw className="h-3 w-3 mr-1" />
-                        Regenerate
-                    </Button>
+                    {isEditorE2E && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-10 text-xs md:text-sm"
+                            onClick={() => set({ showRegenerateDialog: true })}
+                        >
+                            <RefreshCw className="h-3 w-3 mr-1" />
+                            Regenerate
+                        </Button>
+                    )}
                     <Button
                         variant="outline"
                         size="sm"

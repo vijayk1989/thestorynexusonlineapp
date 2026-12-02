@@ -10,7 +10,12 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-postgres
+.wrangler/
+.dev.vars
+.dev.vars.*
 *.local
+/wrangler.postgres-preview.local.jsonc
 
 # Editor directories and files
 .vscode/*
@@ -24,24 +29,21 @@ dist-ssr
 *.sw?
 .vscode
 .env
-.env.local
-.env.development
-.env.production
-.env.test
+.env.*
+!.env.example
 
 .cursorrules
 .cursor/
 
 # Doc files
-src-tauri/gen/
 docs/APP_FEATURE_DEEP_DIVE.md
 
-# Tauri release/updater artifacts and local secrets
-src-tauri/target/
-dist/updater/
-.tauri/
+# Local keys and certificates
 *.key
 *.key.pub
+*.key.password
+*.pem
+*.pfx
 
 # Playwright
 /test-results/

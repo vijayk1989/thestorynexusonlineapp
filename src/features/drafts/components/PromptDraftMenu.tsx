@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FolderOpen, Save } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
@@ -8,28 +8,39 @@ import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescript
 import { flushBrainstormInputs } from '@/features/brainstorm/services/brainstormInputPersistence';
 import type { PromptDraft } from '@/types/story';
 import { usePromptDraftStore, type PromptDraftInput } from '../stores/usePromptDraftStore';
-import { PromptDraftList } from './PromptDraftList';
+import { PromptDraftList, type PromptDraftRecord } from './PromptDraftList';
 
 export function PromptDraftMenu({ snapshot, onLoad, disabled }: {
     snapshot: PromptDraftInput;
     onLoad: (draft: PromptDraft, mode: 'replace' | 'append') => void | Promise<void>;
     disabled?: boolean;
 }) {
+    return <PromptDraftPicker content={snapshot.content} disabled={disabled} onLoad={onLoad}
+        saveDraft={async () => {
+            await flushBrainstormInputs();
+            await usePromptDraftStore.getState().saveDraft(snapshot);
+        }} renderDrafts={(load) => <PromptDraftList storyId={snapshot.storyId} onLoad={load} />} />;
+}
+
+export function PromptDraftPicker<T extends PromptDraftRecord>({ content, onLoad, disabled, saveDraft, renderDrafts }: {
+    content: string; disabled?: boolean; saveDraft: () => Promise<unknown>;
+    renderDrafts: (load: (draft: T) => void) => ReactNode;
+    onLoad: (draft: T, mode: 'replace' | 'append') => void | Promise<void>;
+}) {
     const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [pending, setPending] = useState<PromptDraft | null>(null);
-    const load = async (draft: PromptDraft, mode: 'replace' | 'append') => {
+    const [pending, setPending] = useState<T | null>(null);
+    const load = async (draft: T, mode: 'replace' | 'append') => {
         try { await onLoad(draft, mode); setPending(null); setOpen(false); } catch { toast.error('Could not load prompt draft.'); }
     };
     return <>
         <DropdownMenu>
             <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" className="h-10" disabled={disabled || saving}><FolderOpen className="mr-1 h-4 w-4" />{saving ? 'Saving...' : 'Prompt drafts'}</Button></DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-                <DropdownMenuItem disabled={!snapshot.content.trim()} onSelect={async () => {
+                <DropdownMenuItem disabled={!content.trim()} onSelect={async () => {
                     setSaving(true);
                     try {
-                        await flushBrainstormInputs();
-                        await usePromptDraftStore.getState().saveDraft(snapshot);
+                        await saveDraft();
                         toast.success('Prompt draft saved');
                     } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not save prompt draft.'); }
                     finally { setSaving(false); }
@@ -40,10 +51,10 @@ export function PromptDraftMenu({ snapshot, onLoad, disabled }: {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl" onPointerDownCapture={event => event.stopPropagation()} onPointerUpCapture={event => event.stopPropagation()}>
                 <DialogHeader><DialogTitle>Load prompt draft</DialogTitle></DialogHeader>
-                {open && <PromptDraftList storyId={snapshot.storyId} onLoad={draft => {
-                    if (snapshot.content.trim()) setPending(draft);
+                {open && renderDrafts(draft => {
+                    if (content.trim()) setPending(draft);
                     else void load(draft, 'replace');
-                }} />}
+                })}
             </DialogContent>
         </Dialog>
         <AlertDialog open={!!pending} onOpenChange={open => !open && setPending(null)}>

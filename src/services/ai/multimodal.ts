@@ -1,5 +1,6 @@
 import type { GenerationMessage, AISettings, AllowedModel } from '@/types/story';
 import { getLocalApiUrl, getLocalRuntime } from './localRuntime';
+import { canUseAiProviders } from '@/features/ai/previewAi';
 
 export function messageText(content: GenerationMessage['content']): string {
     return Array.isArray(content) ? content.filter(part => part.type === 'text').map(part => part.text).join('\n') : content || '';
@@ -26,7 +27,7 @@ export async function validateImageModel(messages: GenerationMessage[], model: A
     const selected = settings?.availableModels?.find(candidate => candidate.provider === model.provider &&
         candidate.id.replace(/^local\//, '') === model.id.replace(/^local\//, ''));
     let supported = selected?.supportsImages;
-    if (model.provider === 'local' && getLocalRuntime(settings) === 'lm_studio') {
+    if (canUseAiProviders && model.provider === 'local' && getLocalRuntime(settings) === 'lm_studio') {
         try {
             const base = getLocalApiUrl(settings).replace(/\/v1$/, '');
             const response = await fetch(`${base}/api/v1/models`, { signal: AbortSignal.timeout(5000) });

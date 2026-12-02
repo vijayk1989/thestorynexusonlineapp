@@ -1,6 +1,7 @@
 import { AIModel, AIProvider, AISettings, AllowedModel, LocalAIRuntime, GenerationMessage, PromptReasoningSettings } from '@/types/story';
 import { googleMessageContents, messageText, validateImageModel } from './multimodal';
 import { db } from '../database';
+import { canUseAiProviders, requireAiProviders } from '@/features/ai/previewAi';
 import OpenAI from 'openai';
 import { GoogleGenAI } from '@google/genai';
 import {
@@ -61,11 +62,13 @@ export class AIService {
         this.settings = this.selectSettings(settings) || await this.createInitialSettings();
         this.settings = await ensureResponseRuleDefaults(this.settings.id) || this.settings;
         // Initialize provider clients/values based on loaded settings
-        this.initializeOpenAI();
-        this.initializeOpenRouter();
-        this.initializeNanoGPT();
-        this.initializeOpenAICompatible();
-        this.initializeGoogle();
+        if (canUseAiProviders) {
+            this.initializeOpenAI();
+            this.initializeOpenRouter();
+            this.initializeNanoGPT();
+            this.initializeOpenAICompatible();
+            this.initializeGoogle();
+        }
     }
 
     private selectSettings(settings: AISettings[]): AISettings | undefined {
@@ -79,7 +82,7 @@ export class AIService {
     }
 
     private async createInitialSettings(): Promise<AISettings> {
-        const localModels = await this.fetchLocalModels();
+        const localModels = canUseAiProviders ? await this.fetchLocalModels() : [];
         const settings: AISettings = {
             id: crypto.randomUUID(),
             createdAt: new Date(),
@@ -205,6 +208,7 @@ export class AIService {
     }
 
     async updateKey(provider: AIProvider, key: string) {
+        requireAiProviders();
         if (!this.settings) throw new Error('AIService not initialized');
 
         console.log(`[AIService] Updating key for provider: ${provider}`);
@@ -453,7 +457,7 @@ export class AIService {
         }
 
         // Check if we should fetch fresh models
-        if (provider && forceRefresh) {
+        if (provider && forceRefresh && canUseAiProviders) {
             console.log(`[AIService] Fetching fresh models for provider: ${provider}`);
             await this.fetchAvailableModels(provider);
         }
@@ -477,6 +481,7 @@ export class AIService {
         modelId?: string,
         reasoning?: PromptReasoningSettings
     ): Promise<Response> {
+        requireAiProviders();
         if (!this.settings) throw new Error('AIService not initialized');
         await validateImageModel(messages, this.getGenerationModel({ provider: 'local', id: modelId || 'local', name: modelId || 'Local model' }), this.settings);
 
@@ -524,6 +529,7 @@ export class AIService {
     }
 
     async testLocalDefaultModel(): Promise<string> {
+        requireAiProviders();
         if (!this.settings) {
             await this.initialize();
         }
@@ -756,6 +762,7 @@ export class AIService {
         tools?: any[],
         reasoning?: PromptReasoningSettings
     ): Promise<Response> {
+        requireAiProviders();
         if (!this.settings?.openaiKey) {
             throw new Error('OpenAI API key not set');
         }
@@ -849,6 +856,7 @@ export class AIService {
         tools?: any[],
         reasoning?: PromptReasoningSettings
     ): Promise<Response> {
+        requireAiProviders();
         if (!this.settings?.openrouterKey) {
             throw new Error('OpenRouter API key not set');
         }
@@ -941,6 +949,7 @@ export class AIService {
         tools?: any[],
         reasoning?: PromptReasoningSettings
     ): Promise<Response> {
+        requireAiProviders();
         if (!this.settings?.nanogptKey) {
             throw new Error('NanoGPT API key not set');
         }
@@ -1025,6 +1034,7 @@ export class AIService {
         tools?: any[],
         reasoning?: PromptReasoningSettings
     ): Promise<Response> {
+        requireAiProviders();
         if (!this.settings?.openaiCompatibleKey || !this.settings?.openaiCompatibleUrl) {
             throw new Error('OpenAI-compatible provider not configured');
         }
@@ -1082,6 +1092,7 @@ export class AIService {
         repetition_penalty?: number,
         min_p?: number
     ): Promise<Response> {
+        requireAiProviders();
         if (!this.settings?.googleKey) {
             throw new Error('Google AI API key not set');
         }
@@ -1197,6 +1208,7 @@ export class AIService {
     }
 
     async updateTavilyKey(key: string) {
+        requireAiProviders();
         if (!this.settings) throw new Error('AIService not initialized');
         await db.aiSettings.update(this.settings.id, { tavilyKey: key });
         this.settings.tavilyKey = key;
@@ -1219,6 +1231,7 @@ export class AIService {
     }
 
     async updateLocalApiUrl(url: string): Promise<void> {
+        requireAiProviders();
         if (!this.settings) {
             throw new Error('Settings not initialized');
         }
@@ -1250,6 +1263,7 @@ export class AIService {
     }
 
     async updateLocalDefaultModelId(modelId?: string): Promise<void> {
+        requireAiProviders();
         if (!this.settings) {
             throw new Error('Settings not initialized');
         }
@@ -1268,6 +1282,7 @@ export class AIService {
     }
 
     async updateLocalRuntime(runtime: LocalAIRuntime): Promise<void> {
+        requireAiProviders();
         if (!this.settings) {
             throw new Error('Settings not initialized');
         }
@@ -1285,6 +1300,7 @@ export class AIService {
     }
 
     async updateLocalModelsUrl(url: string): Promise<void> {
+        requireAiProviders();
         if (!this.settings) {
             throw new Error('Settings not initialized');
         }
@@ -1294,6 +1310,7 @@ export class AIService {
     }
 
     async updateOpenAICompatibleUrl(url: string): Promise<void> {
+        requireAiProviders();
         if (!this.settings) {
             throw new Error('Settings not initialized');
         }
@@ -1305,6 +1322,7 @@ export class AIService {
     }
 
     async updateOpenAICompatibleModelsRoute(route: string): Promise<void> {
+        requireAiProviders();
         if (!this.settings) {
             throw new Error('Settings not initialized');
         }
@@ -1325,11 +1343,13 @@ export class AIService {
         }
 
         this.settings = nextSettings;
-        this.initializeOpenAI();
-        this.initializeOpenRouter();
-        this.initializeNanoGPT();
-        this.initializeOpenAICompatible();
-        this.initializeGoogle();
+        if (canUseAiProviders) {
+            this.initializeOpenAI();
+            this.initializeOpenRouter();
+            this.initializeNanoGPT();
+            this.initializeOpenAICompatible();
+            this.initializeGoogle();
+        }
         return this.settings;
     }
 

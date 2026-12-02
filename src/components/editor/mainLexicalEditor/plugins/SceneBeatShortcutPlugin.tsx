@@ -25,7 +25,7 @@ function isInsertSceneBeatShortcut(event: KeyboardEvent): boolean {
     );
 }
 
-export function SceneBeatShortcutPlugin() {
+export function SceneBeatShortcutPlugin({ postgres = false } = {}) {
     const [editor] = useLexicalComposerContext();
 
     useEffect(() => {
@@ -38,7 +38,7 @@ export function SceneBeatShortcutPlugin() {
 
                 event.preventDefault();
                 editor.update(() => {
-                    const nodeKey = $insertSceneBeatBelowSelection();
+                    const nodeKey = $insertSceneBeatBelowSelection(postgres ? crypto.randomUUID() : "");
                     focusInsertedSceneBeat(nodeKey);
                 });
 
@@ -108,7 +108,7 @@ export function SceneBeatShortcutPlugin() {
             removeBackspace();
             removeTabFocusMove();
         };
-    }, [editor]);
+    }, [editor, postgres]);
 
     return null;
 }

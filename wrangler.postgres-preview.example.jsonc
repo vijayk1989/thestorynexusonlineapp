@@ -1,0 +1,24 @@
+{
+  "name": "story-nexus-preview",
+  "main": "worker/postgres/index.ts",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "preview.example.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist-postgres",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "NEON_AUTH_BASE_URL": "https://ep-summer-moon-biqjd9he.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth"
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000000000000000000000000000"
+    }
+  ]
+}

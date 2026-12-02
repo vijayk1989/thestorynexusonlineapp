@@ -20,7 +20,9 @@ Object.defineProperty(globalThis, "localStorage", {
     value: testLocalStorage,
     configurable: true,
 });
-Object.defineProperty(window, "localStorage", {
-    value: testLocalStorage,
-    configurable: true,
-});
+if (typeof window !== "undefined") {
+    Object.defineProperty(window, "localStorage", {
+        value: testLocalStorage,
+        configurable: true,
+    });
+}

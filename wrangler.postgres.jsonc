@@ -1,0 +1,19 @@
+{
+  "name": "story-nexus-postgres",
+  "main": "worker/postgres/index.ts",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist-postgres",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000000000000000000000000000",
+      "localConnectionString": "postgresql://story_nexus:local-dev-only@127.0.0.1:55432/story_nexus"
+    }
+  ]
+}

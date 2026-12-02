@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { Story } from "@/types/story";
-import { useStoryStore } from "@/features/stories/stores/useStoryStore";
+import type { Story } from "@/types/story";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
-
     DialogDescription,
     DialogFooter,
     DialogHeader,
@@ -14,37 +12,41 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
-
+type StoryDetails = Pick<Story, "title" | "author" | "language" | "synopsis">;
 
 interface EditStoryDialogProps {
-    story: Story | null;
+    story: (StoryDetails & { id: string }) | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    onSave: (id: string, details: StoryDetails) => Promise<void>;
 }
 
-export function EditStoryDialog({ story, open, onOpenChange }: EditStoryDialogProps) {
+export function EditStoryDialog({ story, open, onOpenChange, onSave }: EditStoryDialogProps) {
     const [title, setTitle] = useState("");
     const [author, setAuthor] = useState("");
     const [language, setLanguage] = useState("English");
     const [synopsis, setSynopsis] = useState("");
-    const updateStory = useStoryStore((state) => state.updateStory);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
 
     useEffect(() => {
-        if (story) {
+        if (open && story) {
             setTitle(story.title);
             setAuthor(story.author);
             setLanguage(story.language);
             setSynopsis(story.synopsis || "");
+            setError("");
         }
-    }, [story]);
+    }, [open, story]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!story) return;
+        if (!story || saving) return;
+        setSaving(true);
+        setError("");
 
         try {
-            await updateStory(story.id, {
+            await onSave(story.id, {
                 title,
                 author,
                 language,
@@ -52,12 +54,14 @@ export function EditStoryDialog({ story, open, onOpenChange }: EditStoryDialogPr
             });
             onOpenChange(false);
         } catch (error) {
-            console.error("Failed to update story:", error);
+            setError(error instanceof Error ? error.message : "Could not save the story.");
+        } finally {
+            setSaving(false);
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={(value) => { if (!saving) onOpenChange(value); }}>
             <DialogContent className="sm:max-w-[425px]">
                 <form onSubmit={handleSubmit}>
                     <DialogHeader>
@@ -90,7 +94,7 @@ export function EditStoryDialog({ story, open, onOpenChange }: EditStoryDialogPr
                         <div className="grid gap-2">
                             <Label htmlFor="edit-language">Language</Label>
                             <Select value={language} onValueChange={setLanguage}>
-                                <SelectTrigger>
+                                <SelectTrigger id="edit-language">
                                     <SelectValue placeholder="Select language" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -113,11 +117,12 @@ export function EditStoryDialog({ story, open, onOpenChange }: EditStoryDialogPr
                             />
                         </div>
                     </div>
+                    {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
                     <DialogFooter>
-                        <Button type="submit">Save Changes</Button>
+                        <Button type="submit" disabled={saving}>Save Changes</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
         </Dialog>
     );
-} 
+}

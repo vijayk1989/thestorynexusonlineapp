@@ -1,8 +1,32 @@
 # Playwright Editor Testing
 
-Phase 1 adds browser-level regression coverage for the Vite app, focused on the clean Lexical editor.
+The default test lanes cover the Postgres workspace and its local Worker. Run the Postgres unit, deterministic Chromium, and live-model commands as appropriate for the change.
 
-## Response rules
+Run `npm.cmd run test:postgres` for the local Worker and Docker Postgres lane. The JSON transfer tests cover the legacy file picker, saved-manuscript downloads, read-only previews for legacy blocks, import retry after a lost response, and separation between two test writers. [Local Postgres setup](POSTGRES_WORKSPACE.md#test-and-reset)
+
+Story context checks cover chapter and lorebook link remapping, competing edits, chapter reordering and deletion, and the resolved context sent by SceneBeat and Brainstorm.
+
+The same suite saves a generated SceneBeat response as a prose draft, reopens it with formatting after reload, and checks draft ownership and chapter links on story import. Brainstorm template checks cover editing, legacy JSON transfer, duplicate names, writer isolation, and inserted text surviving chat autosave and reload.
+
+The Postgres SceneBeat tests use deterministic streams to verify insertion, retry, Stop, response rules, acceptance, export, reload, and Backspace. Unit tests verify that the local Worker checks for a loaded model and sends generation only to LM Studio on loopback. [Run the flow with LM Studio](POSTGRES_WORKSPACE.md#write-with-a-scenebeat)
+
+The same local Postgres lane tests prompt CRUD, JSON import, per-writer defaults, account isolation, and the resolved message array sent by a SceneBeat. [Manage prompts](POSTGRES_WORKSPACE.md#manage-prompts)
+
+The Postgres Brainstorm tests cover loading saved prompt drafts, custom prompts and rule application, retrying after a model connection failure, and restoring chat history and unsent text. Run `npm.cmd run test:postgres:llm` for the live SceneBeat and Brainstorm tests. The Brainstorm test sends an inserted template, checks that the follow-up request includes the first reply, and reopens the saved conversation after reload. Both tests require a loaded LM Studio model and allow browser requests only to the local workspace. [Local verification](POSTGRES_WORKSPACE.md#test-and-reset)
+
+## Postgres commands
+
+```powershell
+npm.cmd run test:unit
+npm.cmd run test:postgres
+npm.cmd run test:postgres:llm
+```
+
+The default Playwright config and the `test:e2e` commands also use Postgres. Playwright applies migrations to local Docker Postgres before starting the Worker. The archived IndexedDB commands below are for explicitly requested legacy checks.
+
+## Archived IndexedDB coverage
+
+### Response rules
 
 Open **Response Rules** in the editor's right tool rail (or the mobile tools menu). Rules are global, stored in `AISettings.responseRules` in IndexedDB, and run in list order. Add, edit, enable/disable, reorder, or delete rules, then choose **Save rules**. Each rule selects SceneBeat, Brainstorm, or both. Patterns use JavaScript regex syntax without surrounding slashes; flags and replacement strings are separate fields. Capture replacements such as `$1` and `$&` are supported. Invalid patterns/flags block saving. The preview uses unsaved edits and labels an empty replacement separately from one normal space.
 
@@ -21,33 +45,35 @@ Select manuscript text and choose **Apply response rules** (the regex icon in th
 Site Backup exports only the rule list alongside content, without API settings or keys. Import validates rules and appends missing rules while preserving local rules. Older backups without rules remain supported.
 
 ```powershell
-npx.cmd playwright test tests/response-rules.spec.ts tests/stream-recovery.spec.ts --project=chromium
-npm.cmd run test:e2e:editor
-npm.cmd run test:unit
+npx.cmd playwright test --config playwright.legacy.config.ts tests/response-rules.spec.ts tests/stream-recovery.spec.ts --project=chromium
+npm.cmd run test:legacy:e2e -- tests/editor.spec.ts
+npm.cmd run test:legacy:unit
 ```
 
-The deterministic response fixtures use local model configuration and block paid providers. They verify cleanup across streamed chunks, generation/regeneration, unchanged outgoing prompts, accepted prose, and reload persistence. Unit tests also cover ordered replacements, flags/captures, target selection, disabled/invalid rules, an entirely removed response, rule snapshots, parallel responses, unchanged intermediate pipeline output, and backup validation/merging. The real LM Studio lane remains `npm.cmd run test:e2e:llm` and aborts if its local server or model is unavailable.
+The deterministic response fixtures use local model configuration and block paid providers. They verify cleanup across streamed chunks, generation/regeneration, unchanged outgoing prompts, accepted prose, and reload persistence. Unit tests also cover ordered replacements, flags/captures, target selection, disabled/invalid rules, an entirely removed response, rule snapshots, parallel responses, unchanged intermediate pipeline output, and backup validation/merging. The real LM Studio lane remains `npm.cmd run test:legacy:llm` and aborts if its local server or model is unavailable.
 
-## Commands
+### Commands
 
 ```powershell
-npm.cmd run test:e2e
-npm.cmd run test:e2e:editor
-npm.cmd run test:e2e:llm
-npm.cmd run test:e2e:ui
+npm.cmd run test:legacy:e2e
+npm.cmd run test:legacy:e2e -- tests/editor.spec.ts
+npm.cmd run test:legacy:llm
+npx.cmd playwright test --config playwright.legacy.config.ts --ui
 ```
 
-The Playwright config starts Vite with `VITE_E2E=true` on port `1435` by default so the test-only editor bridge is mounted without colliding with the usual Tauri/Vite dev server. To override the test port:
+The Playwright config starts Vite with `VITE_E2E=true` on port `1435` by default so the test-only editor bridge is mounted without colliding with the usual Vite dev server. To override the test port:
 
 ```powershell
-$env:E2E_PORT='1435'; npm.cmd run test:e2e:editor
+$env:E2E_PORT='1435'; npm.cmd run test:legacy:e2e -- tests/editor.spec.ts
 ```
 
-## Editor Bridge
+On Windows, the Chromium project uses one worker because the copy/paste and image attachment tests share the system clipboard.
+
+### Editor Bridge
 
 Dependency updates that affect CSS should run the editor lane and include a visual check of the editor and its dialogs. Tailwind 4 uses the native Vite plugin and loads the existing theme explicitly from `src/index.css`; see [dependency security maintenance](DEPENDENCY_SECURITY.md) for the migration and verification notes. Store temporary visual comparisons under `playwright/.cache/`, since Playwright clears `test-results/` when a run starts.
 
-`src/components/editor/mainLexicalEditor/testing/EditorE2EBridge.tsx` exposes `window.__STORY_NEXUS_E2E__` only when Vite starts with `VITE_E2E=true`.
+`src/components/editor/mainLexicalEditor/testing/EditorE2EBridge.tsx` exposes `window.__STORY_NEXUS_E2E__` only in Vite development with `VITE_E2E=true`. This also enables the generation controls used by the deterministic browser fixtures.
 
 The bridge lets tests assert serialized Lexical state directly:
 
@@ -61,9 +87,9 @@ The bridge lets tests assert serialized Lexical state directly:
 
 This keeps the fragile caret cases testable without relying only on DOM snapshots.
 
-## Current Coverage
+### Current Coverage
 
-### Brainstorm image attachments
+#### Brainstorm image attachments
 
 Normal Brainstorm supports **Attach image** and clipboard image paste, including image-only messages. PNG, JPEG, and WebP are accepted, up to four images per message. **Resize large images** is enabled by default and limits newly attached images to 1600 pixels on the longest side. Files over 20 MB are rejected before decoding; stored/sent images are limited to 4 MB each. Disabling resizing retains the original image when it fits that limit. Requests containing more than 12 images or over 16 MB of encoded image data fail explicitly; earlier images are never silently dropped.
 
@@ -80,10 +106,10 @@ Site Backup version 1.1 includes image bytes referenced by Brainstorm messages a
 `tests/unit/brainstormImages.test.ts` covers message assembly and history, missing/cross-story assets, limits, provider encoding, native capability rejection, image backup round trips, and gallery reference protection. `tests/brainstorm-images.spec.ts` uses the real browser clipboard, a generated PNG fixture, and a mocked local endpoint. It checks paste, resizing, invalid files, thumbnails, preview, image-only sends, unsupported-model recovery, historical image requests, regeneration, draft/history persistence, removal, and mobile layout. No paid API or real local inference is used by this test.
 
 ```powershell
-npm.cmd run test:e2e:editor -- tests/universal-system-prompts.spec.ts tests/brainstorm-images.spec.ts
+npm.cmd run test:legacy:e2e -- tests/universal-system-prompts.spec.ts tests/brainstorm-images.spec.ts
 ```
 
-### Universal system prompts
+#### Universal system prompts
 
 Create a prompt with type **Universal System** in the Prompts panel. This type contains exactly one non-empty system message, with no user/assistant messages, model selection, or generation settings. It remains editable, clonable, and exportable like other custom prompts.
 
@@ -100,16 +126,16 @@ SceneBeat hydration permits one database load/create at a time and preserves com
 `tests/unit/universalSystemPrompt.test.ts` covers replacement, insertion, variable resolution, unchanged source prompts, invalid/missing overrides, partial updates, cloning, and prompt import. Brainstorm store tests cover selection persistence and new-chat defaults. Site backup tests cover validation and selection remapping. `tests/universal-system-prompts.spec.ts` creates universal prompts through the real form and checks SceneBeat and Brainstorm preview, None restoration, reload persistence, outgoing request contents/settings, regeneration, chat switching, pinned sessions, SceneBeat acceptance/deletion, toolbar heights, and Brainstorm's mobile layout. Its local API responses are mocked, with paid-provider requests blocked; it requires no loaded model. Run it together with the editor lane:
 
 ```powershell
-npm.cmd run test:e2e:editor -- tests/universal-system-prompts.spec.ts
+npm.cmd run test:legacy:e2e -- tests/universal-system-prompts.spec.ts
 ```
 
-### Chapter clipboard export
+#### Chapter clipboard export
 
 The chapter **Download** menu includes **Copy to clipboard**. It copies the entire current manuscript, including edits waiting for autosave, as both rich HTML and plain text. Rich pastes retain headings, paragraph breaks, inline formatting, lists, quotes, and embedded local images. SceneBeat/image generation controls, generation metadata, and disabled prose are excluded, consistent with manuscript exports. Story menus retain their existing download options.
 
 Unit coverage checks formatting, pending edits, disabled prose, local image embedding, empty chapters, and clipboard failures. The editor lane grants clipboard permissions and verifies copying from the menu and pasting into a separate rich text field with headings intact.
 
-### Accepted prose attribution
+#### Accepted prose attribution
 
 SceneBeat acceptance creates a `generated-prose` Lexical ElementNode containing editable paragraphs. Each acceptance stores its own generation ID, source SceneBeat instruction, model/provider, prompt name, generation time, and the resolved messages sent to the model. Standard generation and regeneration capture attribution after provider routing; local attribution uses the concrete model selected by the local request resolver. Parallel responses use their producing model, and pipeline output uses the matching producing step. The snapshot stays independent of later prompt edits or selector changes.
 
@@ -137,7 +163,7 @@ Unit tests check snapshot independence, serialized-state round trips, word count
 - Backspace from the empty paragraph after a SceneBeat removes the SceneBeat
 - editor changes autosave back to IndexedDB
 
-## Simple Write Setup Recovery
+### Simple Write Setup Recovery
 
 Simple Write performs a configuration preflight before sending a generation request. If its model is missing, a hosted provider has no API key, the OpenAI-compatible provider is missing its URL, or local model discovery has only returned the placeholder model, the editor opens the AI setup dialog instead of showing a generic generation error.
 
@@ -145,7 +171,7 @@ The dialog preserves the pending Simple Write request, lets the user connect a p
 
 Pure configuration detection and model-resolution cases are covered in `tests/unit/generationSetup.test.ts`. Browser coverage for the recovery dialog can be added separately without placing provider credentials in the E2E fixtures.
 
-## Next Phase
+### Next Phase
 
 Phase 2 adds a separate local-LLM project for local OpenAI-compatible runtimes such as LM Studio, Ollama, and llama.cpp.
 
@@ -158,7 +184,7 @@ http://localhost:1234/api/v1/models
 Run:
 
 ```powershell
-npm.cmd run test:e2e:llm
+npm.cmd run test:legacy:llm
 ```
 
 That npm script performs a quick Node preflight first. If LM Studio is not reachable or has no loaded model, it exits before starting Vite or Playwright.
@@ -168,7 +194,7 @@ Optional overrides:
 ```powershell
 $env:LOCAL_LLM_HEALTH_URL='http://localhost:1234/api/v1/models'
 $env:LOCAL_LLM_API_URL='http://localhost:1234/v1'
-npm.cmd run test:e2e:llm
+npm.cmd run test:legacy:llm
 ```
 
 Ollama example:
@@ -177,7 +203,7 @@ Ollama example:
 $env:LOCAL_LLM_RUNTIME='Ollama'
 $env:LOCAL_LLM_HEALTH_URL='http://localhost:11434/api/tags'
 $env:LOCAL_LLM_API_URL='http://localhost:11434/v1'
-npm.cmd run test:e2e:llm
+npm.cmd run test:legacy:llm
 ```
 
 The `setup-local-llm` Playwright project repeats the configured local health check before any LLM spec runs. This protects direct Playwright invocations as well as the npm script.
@@ -210,21 +236,21 @@ The local-LLM lane also covers multi-SceneBeat writing:
 - assert the accepted prose appears in the serialized Lexical text
 - assert no paid-provider request was attempted
 
-This is intentionally in `test:e2e:llm`, not `test:e2e:editor`, because it can be slow and depends on a loaded local model.
+The archived `test:legacy:llm` suite requires a loaded local model and can take longer than the deterministic legacy tests.
 
-## Interrupted stream recovery
+### Interrupted stream recovery
 
 SceneBeat and Brainstorm generation (including regeneration and pipeline output) checkpoint received text to IndexedDB about once a second. They flush the latest text when generation finishes, is stopped, or fails. SceneBeat partial output remains unaccepted and can be accepted, rejected, or saved as a draft; Brainstorm partial output remains in the chat. Reloading during generation restores the most recent checkpoint. An abrupt app exit can still lose tokens received since that checkpoint.
 
 Run the deterministic browser regression tests with:
 
 ```powershell
-npx.cmd playwright test tests/stream-recovery.spec.ts --project=chromium
+npx.cmd playwright test --config playwright.legacy.config.ts tests/stream-recovery.spec.ts --project=chromium
 ```
 
-These tests use browser stream fixtures with local model configuration and a paid-provider network guard. They do not need LM Studio or spend API credits. They cover disconnects, Stop, interrupted regeneration, checkpoint recovery after reload, and accepting/rejecting recovered SceneBeat output. Unit tests cover checkpoint timing, ordered writes, and storage failures. The real local-model lane remains a separate check using `npm.cmd run test:e2e:llm`.
+These tests use browser stream fixtures with local model configuration and a paid-provider network guard. They do not need LM Studio or spend API credits. They cover disconnects, Stop, interrupted regeneration, checkpoint recovery after reload, and accepting/rejecting recovered SceneBeat output. Unit tests cover checkpoint timing, ordered writes, and storage failures. The real local-model lane remains a separate check using `npm.cmd run test:legacy:llm`.
 
-## Brainstorm background tasks
+### Brainstorm background tasks
 
 Normal Brainstorm responses, regeneration, and agent pipelines are owned by `brainstormGeneration.ts` and `useBrainstormTaskStore`, independently of the mounted chat panel. Closing the sheet, opening another tool, or switching chats/stories does not cancel a task. Returning to the chat shows its current text or saved result. The chat selector shows running, completed, stopped, and failed states; the Brainstorm tool icon shows when any task is running.
 
@@ -233,22 +259,22 @@ Only one task runs per chat. Different chats can have independent active tasks. 
 Live task state is in memory while the app is running; received text still checkpoints to IndexedDB. Reloading recovers saved partial text but does not resume the network request.
 
 ```powershell
-npx.cmd playwright test tests/brainstorm-background.spec.ts tests/stream-recovery.spec.ts tests/brainstorm-images.spec.ts --project=chromium
+npx.cmd playwright test --config playwright.legacy.config.ts tests/brainstorm-background.spec.ts tests/stream-recovery.spec.ts tests/brainstorm-images.spec.ts --project=chromium
 ```
 
 The background-task browser fixtures hold response headers and streams open to test panel closure before the first response, editor autosave during generation, chat switching, independent cancellation, and background regeneration. Unit coverage also checks duplicate-task prevention, deletion during a stream, failed-request draft restoration, story switching, and pipeline execution. No real model or paid provider is used by these fixtures.
 
-## Brainstorm panel sizing
+### Brainstorm panel sizing
 
 The divider above Context uses the existing vertical resizable-panel primitive. Both the response and input panels retain at least 20% of the available height. Context and input controls share a scrollable lower panel, keeping controls reachable in compact layouts without expanding the sheet. The split is saved locally under the `brainstorm-input-layout` panel-group preference and reused across chats and sheet remounts. The separator supports pointer/touch dragging and keyboard resizing.
 
 ```powershell
-npx.cmd playwright test tests/brainstorm-layout.spec.ts --project=chromium
+npx.cmd playwright test --config playwright.legacy.config.ts tests/brainstorm-layout.spec.ts --project=chromium
 ```
 
 The layout fixtures cover dragging in both directions, draft/response preservation, saved sizing after reopening, keyboard resizing and size limits, expanded Brainstorm, and a 390-by-640 window. Screenshots are written to the ignored Playwright output directory for visual review. No real model is used.
 
-## Prompt drafts and unfinished input
+### Prompt drafts and unfinished input
 
 SceneBeat and Brainstorm expose one Prompt drafts menu with Save and Load actions. Save makes an independent story-scoped snapshot of the typed input and selected prompt/model, with an automatic title. It does not generate or clear the input. Load fills an empty input, or offers Append/Replace for occupied input. Context configuration, attachments, and generated responses are not part of a named prompt snapshot. The Drafts sheet separates story-wide Prompt Drafts from chapter-specific Response Drafts; prompt snapshots can be renamed, copied, and deleted. Deleting their original chat or SceneBeat does not remove them.
 
@@ -257,12 +283,10 @@ Database version 20 adds `promptDrafts`. SceneBeat command recovery continues th
 Prompt/model selection and input actions occupy distinct toolbar rows. Image resizing is now a persistent option under Prompt Defaults, outside Enable Defaults so it remains configurable independently. `brainstormResizeImages` defaults to true and controls new attachments; existing images are unchanged. Prompt Defaults initializes AI settings before allowing a save, including immediately after app startup.
 
 ```powershell
-npx.cmd playwright test tests/prompt-drafts.spec.ts --project=chromium
-npm.cmd run test:unit
+npx.cmd playwright test --config playwright.legacy.config.ts tests/prompt-drafts.spec.ts --project=chromium
+npm.cmd run test:legacy:unit
 ```
 
 Browser fixtures verify SceneBeat and Brainstorm Save/Load, Append/Replace, recovery after reload, independent library management after source deletion, mobile action reachability, and the persisted image-resizing preference. They assert that no generation request is made. Unit coverage includes ordered input persistence, database migration from version 19, source/story deletion, snapshot management, Site Backup reference remapping, and legacy story exports/imports. Layout screenshots are retained in ignored Playwright output directories.
 
-The unit-test environment uses Happy DOM 21 as a development dependency. Vite 6.4.5 and Vitest 4.1.12 include security fixes; install dependencies from the committed lockfile. Release automation runs `npm.cmd audit --audit-level=high` before building and blocks publication on high or critical dependency advisories.
-
-Native dependency changes also need `cargo check --manifest-path src-tauri/Cargo.toml --locked` and a signed MSI build. Review GitHub Dependabot alerts for `src-tauri/Cargo.lock` separately from npm audit. The updater keeps Rustls TLS and system-proxy support, with optional ZIP extraction disabled because releases and updater metadata use raw `.msi` files. Do not switch the update URL to a ZIP archive without revisiting that feature configuration.
+The unit-test environment uses Happy DOM 21 as a development dependency. Vite 6.4.5 and Vitest 4.1.12 include security fixes; install dependencies from the committed lockfile. Use `npm.cmd audit --audit-level=high` to check dependency changes.

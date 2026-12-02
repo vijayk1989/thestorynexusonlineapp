@@ -1,3 +1,4 @@
+import { isEditorE2E } from "@/features/ai/previewAi";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { BookOpen, Maximize, Minimize, User, StickyNote, MoreVertical, FileText, Settings, HelpCircle, ScrollText, Book, Settings2, Clock, MessageSquarePlus, Bot, ImageIcon, Wrench, Palette, Pencil, Loader2, Regex } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -245,18 +246,20 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
                 <span className="truncate">Images</span>
             </Button>
 
-            <Button
-                variant="outline"
-                size="sm"
-                className="justify-start w-full"
-                onClick={handleExtract}
-                disabled={!currentChapterId}
-            >
-                <Clock className="h-4 w-4 mr-2 shrink-0" />
-                <span className="truncate">Extract</span>
-            </Button>
+            {isEditorE2E && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="justify-start w-full"
+                    onClick={handleExtract}
+                    disabled={!currentChapterId}
+                >
+                    <Clock className="h-4 w-4 mr-2 shrink-0" />
+                    <span className="truncate">Extract</span>
+                </Button>
+            )}
 
-            <ToolSectionLabel>AI Tools</ToolSectionLabel>
+            <ToolSectionLabel>{isEditorE2E ? "AI Tools" : "Writing Tools"}</ToolSectionLabel>
             <Button
                 variant={openPanel === "brainstorm" ? "default" : "outline"}
                 size="sm"
@@ -268,15 +271,17 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
                 {hasBackgroundBrainstorm && <Loader2 aria-hidden="true" className="ml-auto h-3 w-3 animate-spin" />}
             </Button>
 
-            <Button
-                variant={openPanel === "simpleWriteSettings" ? "default" : "outline"}
-                size="sm"
-                className="justify-start w-full"
-                onClick={() => handleOpenPanel("simpleWriteSettings")}
-            >
-                <Pencil className="h-4 w-4 mr-2 shrink-0" />
-                <span className="truncate">Simple Write</span>
-            </Button>
+            {isEditorE2E && (
+                <Button
+                    variant={openPanel === "simpleWriteSettings" ? "default" : "outline"}
+                    size="sm"
+                    className="justify-start w-full"
+                    onClick={() => handleOpenPanel("simpleWriteSettings")}
+                >
+                    <Pencil className="h-4 w-4 mr-2 shrink-0" />
+                    <span className="truncate">Simple Write</span>
+                </Button>
+            )}
 
             <Button
                 variant={openPanel === "prompts" ? "default" : "outline"}
@@ -288,25 +293,29 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
                 <span className="truncate">Prompts</span>
             </Button>
 
-            <Button
-                variant={openPanel === "promptDefaults" ? "default" : "outline"}
-                size="sm"
-                className="justify-start w-full"
-                onClick={() => handleOpenPanel("promptDefaults")}
-            >
-                <Settings2 className="h-4 w-4 mr-2 shrink-0" />
-                <span className="truncate">Prompt Defaults</span>
-            </Button>
+            {isEditorE2E && (
+                <Button
+                    variant={openPanel === "promptDefaults" ? "default" : "outline"}
+                    size="sm"
+                    className="justify-start w-full"
+                    onClick={() => handleOpenPanel("promptDefaults")}
+                >
+                    <Settings2 className="h-4 w-4 mr-2 shrink-0" />
+                    <span className="truncate">Prompt Defaults</span>
+                </Button>
+            )}
 
-            <Button
-                variant={openPanel === "agents" ? "default" : "outline"}
-                size="sm"
-                className="justify-start w-full"
-                onClick={() => handleOpenPanel("agents")}
-            >
-                <Bot className="h-4 w-4 mr-2 shrink-0" />
-                <span className="truncate">Agents</span>
-            </Button>
+            {isEditorE2E && (
+                <Button
+                    variant={openPanel === "agents" ? "default" : "outline"}
+                    size="sm"
+                    className="justify-start w-full"
+                    onClick={() => handleOpenPanel("agents")}
+                >
+                    <Bot className="h-4 w-4 mr-2 shrink-0" />
+                    <span className="truncate">Agents</span>
+                </Button>
+            )}
 
             <Button variant={openPanel === "responseRules" ? "default" : "outline"} size="sm" className="justify-start w-full" onClick={() => handleOpenPanel("responseRules")}>
                 <Regex className="h-4 w-4 mr-2 shrink-0" />
@@ -314,15 +323,17 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
             </Button>
 
             <ToolSectionLabel>Settings</ToolSectionLabel>
-            <Button
-                variant={openPanel === "aiSettings" ? "default" : "outline"}
-                size="sm"
-                className="justify-start w-full"
-                onClick={() => handleOpenPanel("aiSettings")}
-            >
-                <Settings className="h-4 w-4 mr-2 shrink-0" />
-                <span className="truncate">AI Settings</span>
-            </Button>
+            {isEditorE2E && (
+                <Button
+                    variant={openPanel === "aiSettings" ? "default" : "outline"}
+                    size="sm"
+                    className="justify-start w-full"
+                    onClick={() => handleOpenPanel("aiSettings")}
+                >
+                    <Settings className="h-4 w-4 mr-2 shrink-0" />
+                    <span className="truncate">AI Settings</span>
+                </Button>
+            )}
 
             <Button
                 variant={openPanel === "themeSettings" ? "default" : "outline"}
@@ -420,34 +431,42 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
                             <ImageIcon className="h-4 w-4 mr-2" />
                             Images
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleExtract} disabled={!currentChapterId}>
-                            <Clock className="h-4 w-4 mr-2" />
-                            Extract
-                        </DropdownMenuItem>
+                        {isEditorE2E && (
+                            <DropdownMenuItem onClick={handleExtract} disabled={!currentChapterId}>
+                                <Clock className="h-4 w-4 mr-2" />
+                                Extract
+                            </DropdownMenuItem>
+                        )}
 
                         <DropdownMenuSeparator />
-                        <DropdownMenuLabel>AI Tools</DropdownMenuLabel>
+                        <DropdownMenuLabel>{isEditorE2E ? "AI Tools" : "Writing Tools"}</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => handleOpenPanel("brainstorm")}>
                             <MessageSquarePlus className="h-4 w-4 mr-2" />
                             Brainstorm
                             {hasBackgroundBrainstorm && <Loader2 aria-hidden="true" className="ml-auto h-3 w-3 animate-spin" />}
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleOpenPanel("simpleWriteSettings")}>
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Simple Write
-                        </DropdownMenuItem>
+                        {isEditorE2E && (
+                            <DropdownMenuItem onClick={() => handleOpenPanel("simpleWriteSettings")}>
+                                <Pencil className="h-4 w-4 mr-2" />
+                                Simple Write
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onClick={() => handleOpenPanel("prompts")}>
                             <ScrollText className="h-4 w-4 mr-2" />
                             Prompts
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleOpenPanel("promptDefaults")}>
-                            <Settings2 className="h-4 w-4 mr-2" />
-                            Prompt Defaults
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleOpenPanel("agents")}>
-                            <Bot className="h-4 w-4 mr-2" />
-                            Agents
-                        </DropdownMenuItem>
+                        {isEditorE2E && (
+                            <DropdownMenuItem onClick={() => handleOpenPanel("promptDefaults")}>
+                                <Settings2 className="h-4 w-4 mr-2" />
+                                Prompt Defaults
+                            </DropdownMenuItem>
+                        )}
+                        {isEditorE2E && (
+                            <DropdownMenuItem onClick={() => handleOpenPanel("agents")}>
+                                <Bot className="h-4 w-4 mr-2" />
+                                Agents
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onClick={() => handleOpenPanel("responseRules")}>
                             <Regex className="h-4 w-4 mr-2" />
                             Response Rules
@@ -455,10 +474,12 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
 
                         <DropdownMenuSeparator />
                         <DropdownMenuLabel>Settings</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => handleOpenPanel("aiSettings")}>
-                            <Settings className="h-4 w-4 mr-2" />
-                            AI Settings
-                        </DropdownMenuItem>
+                        {isEditorE2E && (
+                            <DropdownMenuItem onClick={() => handleOpenPanel("aiSettings")}>
+                                <Settings className="h-4 w-4 mr-2" />
+                                AI Settings
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onClick={() => handleOpenPanel("themeSettings")}>
                             <Palette className="h-4 w-4 mr-2" />
                             Theme
@@ -551,19 +572,21 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
             </Sheet>
 
             {/* AI Settings Sheet */}
-            <Sheet open={openPanel === "aiSettings"} onOpenChange={(open) => !open && setOpenPanel(null)}>
-                <SheetContent
-                    side="right"
-                    className="h-[100vh] w-full md:min-w-[500px] md:w-auto"
-                >
-                    <SheetHeader>
-                        <SheetTitle>AI Settings</SheetTitle>
-                    </SheetHeader>
-                    <div className="overflow-y-auto h-[calc(100vh-80px)] px-2 pt-2">
-                        <AISettingsPanel />
-                    </div>
-                </SheetContent>
-            </Sheet>
+            {isEditorE2E && (
+                <Sheet open={openPanel === "aiSettings"} onOpenChange={(open) => !open && setOpenPanel(null)}>
+                    <SheetContent
+                        side="right"
+                        className="h-[100vh] w-full md:min-w-[500px] md:w-auto"
+                    >
+                        <SheetHeader>
+                            <SheetTitle>AI Settings</SheetTitle>
+                        </SheetHeader>
+                        <div className="overflow-y-auto h-[calc(100vh-80px)] px-2 pt-2">
+                            <AISettingsPanel />
+                        </div>
+                    </SheetContent>
+                </Sheet>
+            )}
 
             {/* Theme Settings Sheet */}
             <Sheet open={openPanel === "themeSettings"} onOpenChange={(open) => !open && setOpenPanel(null)}>
@@ -594,23 +617,39 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
                             <div className="overflow-x-auto -mx-2 px-2">
                                 <TabsList className="inline-flex w-max mb-4">
                                     <TabsTrigger value="basics" className="text-xs">Basics</TabsTrigger>
-                                    <TabsTrigger value="simple-write" className="text-xs">Simple Write</TabsTrigger>
+                                    {isEditorE2E && (
+                                        <TabsTrigger value="simple-write" className="text-xs">Simple Write</TabsTrigger>
+                                    )}
                                     <TabsTrigger value="lorebook" className="text-xs">Lorebook</TabsTrigger>
                                     <TabsTrigger value="timeline" className="text-xs">Timeline</TabsTrigger>
-                                    <TabsTrigger value="prompts" className="text-xs">Prompts</TabsTrigger>
-                                    <TabsTrigger value="agentic" className="text-xs">Agentic</TabsTrigger>
-                                    <TabsTrigger value="brainstorm" className="text-xs">Brainstorm</TabsTrigger>
+                                    {isEditorE2E && (
+                                        <TabsTrigger value="prompts" className="text-xs">Prompts</TabsTrigger>
+                                    )}
+                                    {isEditorE2E && (
+                                        <TabsTrigger value="agentic" className="text-xs">Agentic</TabsTrigger>
+                                    )}
+                                    {isEditorE2E && (
+                                        <TabsTrigger value="brainstorm" className="text-xs">Brainstorm</TabsTrigger>
+                                    )}
                                 </TabsList>
                             </div>
                             <TabsContent value="basics">
                                 <BasicsGuide onOpenStartupWizard={handleOpenStartupWizard} />
                             </TabsContent>
-                            <TabsContent value="simple-write"><SimpleWriteGuide /></TabsContent>
+                            {isEditorE2E && (
+                                <TabsContent value="simple-write"><SimpleWriteGuide /></TabsContent>
+                            )}
                             <TabsContent value="lorebook"><LorebookGuide /></TabsContent>
                             <TabsContent value="timeline"><TimelineGuide /></TabsContent>
-                            <TabsContent value="prompts"><PromptGuide /></TabsContent>
-                            <TabsContent value="agentic"><AgenticGuideTabs /></TabsContent>
-                            <TabsContent value="brainstorm"><BrainstormGuide /></TabsContent>
+                            {isEditorE2E && (
+                                <TabsContent value="prompts"><PromptGuide /></TabsContent>
+                            )}
+                            {isEditorE2E && (
+                                <TabsContent value="agentic"><AgenticGuideTabs /></TabsContent>
+                            )}
+                            {isEditorE2E && (
+                                <TabsContent value="brainstorm"><BrainstormGuide /></TabsContent>
+                            )}
                         </Tabs>
                     </div>
                 </SheetContent>
@@ -632,17 +671,19 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
             </Sheet>
 
             {/* Agents Sheet */}
-            <Sheet open={openPanel === "agents"} onOpenChange={(open) => !open && setOpenPanel(null)}>
-                <SheetContent
-                    side="right"
-                    className="flex h-[100vh] w-full flex-col overflow-hidden md:min-w-[800px] md:w-auto lg:min-w-[960px] p-0"
-                >
-                    <SheetHeader className="sr-only">
-                        <SheetTitle>Agents</SheetTitle>
-                    </SheetHeader>
-                    <AgentsManager />
-                </SheetContent>
-            </Sheet>
+            {isEditorE2E && (
+                <Sheet open={openPanel === "agents"} onOpenChange={(open) => !open && setOpenPanel(null)}>
+                    <SheetContent
+                        side="right"
+                        className="flex h-[100vh] w-full flex-col overflow-hidden md:min-w-[800px] md:w-auto lg:min-w-[960px] p-0"
+                    >
+                        <SheetHeader className="sr-only">
+                            <SheetTitle>Agents</SheetTitle>
+                        </SheetHeader>
+                        <AgentsManager />
+                    </SheetContent>
+                </Sheet>
+            )}
 
             {/* Prompts Sheet */}
             <Sheet open={openPanel === "prompts"} onOpenChange={(open) => !open && setOpenPanel(null)}>
@@ -686,34 +727,38 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
             </Sheet>
 
             {/* Prompt Defaults Sheet */}
-            <Sheet open={openPanel === "promptDefaults"} onOpenChange={(open) => !open && setOpenPanel(null)}>
-                <SheetContent
-                    side="right"
-                    className="h-[100vh] w-full md:min-w-[500px] md:w-auto"
-                >
-                    <SheetHeader>
-                        <SheetTitle>Prompt Defaults</SheetTitle>
-                    </SheetHeader>
-                    <div className="overflow-y-auto h-[calc(100vh-80px)] px-2 pt-2">
-                        <PromptDefaultsPanel />
-                    </div>
-                </SheetContent>
-            </Sheet>
+            {isEditorE2E && (
+                <Sheet open={openPanel === "promptDefaults"} onOpenChange={(open) => !open && setOpenPanel(null)}>
+                    <SheetContent
+                        side="right"
+                        className="h-[100vh] w-full md:min-w-[500px] md:w-auto"
+                    >
+                        <SheetHeader>
+                            <SheetTitle>Prompt Defaults</SheetTitle>
+                        </SheetHeader>
+                        <div className="overflow-y-auto h-[calc(100vh-80px)] px-2 pt-2">
+                            <PromptDefaultsPanel />
+                        </div>
+                    </SheetContent>
+                </Sheet>
+            )}
 
             {/* Simple Write Settings Sheet */}
-            <Sheet open={openPanel === "simpleWriteSettings"} onOpenChange={(open) => !open && setOpenPanel(null)}>
-                <SheetContent
-                    side="right"
-                    className="h-[100vh] w-full md:min-w-[500px] md:w-auto"
-                >
-                    <SheetHeader>
-                        <SheetTitle>Simple Write</SheetTitle>
-                    </SheetHeader>
-                    <div className="overflow-y-auto h-[calc(100vh-80px)] px-2 pt-2">
-                        <SimpleWriteSettingsPanel />
-                    </div>
-                </SheetContent>
-            </Sheet>
+            {isEditorE2E && (
+                <Sheet open={openPanel === "simpleWriteSettings"} onOpenChange={(open) => !open && setOpenPanel(null)}>
+                    <SheetContent
+                        side="right"
+                        className="h-[100vh] w-full md:min-w-[500px] md:w-auto"
+                    >
+                        <SheetHeader>
+                            <SheetTitle>Simple Write</SheetTitle>
+                        </SheetHeader>
+                        <div className="overflow-y-auto h-[calc(100vh-80px)] px-2 pt-2">
+                            <SimpleWriteSettingsPanel />
+                        </div>
+                    </SheetContent>
+                </Sheet>
+            )}
 
             {/* Brainstorm Sheet */}
             <Sheet open={openPanel === "brainstorm"} onOpenChange={(open) => !open && setOpenPanel(null)}>
@@ -786,8 +831,8 @@ export function StoryEditor({ onSiteDataChanged, onOpenStartupWizard }: StoryEdi
                 </SheetContent>
             </Sheet>
 
-            {currentStoryId && currentChapterId && (
-                <TimelineExtractionDialog 
+            {isEditorE2E && currentStoryId && currentChapterId && (
+                <TimelineExtractionDialog
                     isOpen={isExtractDialogOpen}
                     onClose={() => setIsExtractDialogOpen(false)}
                     storyId={currentStoryId}

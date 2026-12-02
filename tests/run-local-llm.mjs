@@ -1,25 +1,27 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
-const healthUrl = process.env.LOCAL_LLM_HEALTH_URL || "http://localhost:1234/api/v1/models";
-const runtimeLabel = process.env.LOCAL_LLM_RUNTIME || "LM Studio";
+const legacy = process.argv.includes("--legacy");
+const lmStudioHealth = "http://localhost:1234/api/v1/models";
+const healthUrl = legacy ? (process.env.LOCAL_LLM_HEALTH_URL || lmStudioHealth) : lmStudioHealth;
+const runtimeLabel = legacy ? (process.env.LOCAL_LLM_RUNTIME || "LM Studio") : "LM Studio";
 
 await assertLocalLlmReady(healthUrl);
+
+const env = { ...process.env, E2E_LOCAL_LLM: "true" };
 
 const command = process.execPath;
 const args = [
   resolve("node_modules/@playwright/test/cli.js"),
   "test",
-  "tests/local-llm.spec.ts",
-  "--project=local-llm",
+  ...(legacy
+    ? ["--config", "playwright.legacy.config.ts", "tests/local-llm.spec.ts", "--project=local-llm"]
+    : ["--config", "playwright.postgres-llm.config.ts"]),
 ];
 
 const child = spawn(command, args, {
   stdio: "inherit",
-  env: {
-    ...process.env,
-    E2E_LOCAL_LLM: "true",
-  },
+  env,
 });
 
 child.on("exit", (code, signal) => {
@@ -47,7 +49,7 @@ async function assertLocalLlmReady(url) {
 
     if (models.length === 0) {
       console.error(`[local-llm] ${runtimeLabel} is reachable, but ${url} returned no loaded models.`);
-      console.error(`[local-llm] Load a model in ${runtimeLabel} before running npm.cmd run test:e2e:llm.`);
+      console.error(`[local-llm] Load a model in ${runtimeLabel} before running the live suite.`);
       process.exit(1);
     }
 
@@ -74,7 +76,7 @@ function extractModels(data) {
   }
 
   if (Array.isArray(data?.models)) {
-    const loadedLlmModels = data.models
+    return data.models
       .filter((model) => model?.type === "llm")
       .flatMap((model) => {
         const instances = Array.isArray(model.loaded_instances) ? model.loaded_instances : [];
@@ -83,18 +85,6 @@ function extractModels(data) {
           name: String(model.display_name || model.name || model.key || instance.id || ""),
         }));
       })
-      .filter((model) => model.id);
-
-    if (loadedLlmModels.length > 0) {
-      return loadedLlmModels;
-    }
-
-    return data.models
-      .filter((model) => model?.type === "llm")
-      .map((model) => ({
-        id: String(model.key || model.id || model.name || ""),
-        name: String(model.display_name || model.name || model.key || ""),
-      }))
       .filter((model) => model.id);
   }
 

@@ -79,7 +79,9 @@ test('creates a universal system prompt and previews, persists, generates, and r
   await expect(preview).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath('universal-system-selector.png') });
 
-  await expect.poll(() => page.evaluate(() => window.__STORY_NEXUS_E2E__!.getPersistedChapterContent())).toContain('universalSystemPromptId');
+  await expect.poll(() => page.evaluate(async () =>
+    (await window.__STORY_NEXUS_E2E__?.getPersistedChapterContent())?.includes('universalSystemPromptId')
+  )).toBe(true);
   await page.reload();
   await page.waitForFunction(() => !!window.__STORY_NEXUS_E2E__?.getEditorSnapshot().currentChapterId);
   await expect(universalSelect).toContainText('Universal fixture');
@@ -108,7 +110,9 @@ test('creates a universal system prompt and previews, persists, generates, and r
   await expect(preview.getByText('Resolved Prompt Preview', { exact: true })).toBeVisible();
   expect(await preview.locator('.whitespace-pre-wrap').allTextContents()).toEqual(originalContents);
   await page.keyboard.press('Escape');
-  await expect.poll(() => page.evaluate(() => window.__STORY_NEXUS_E2E__!.getPersistedChapterContent())).not.toContain('universalSystemPromptId');
+  await expect.poll(() => page.evaluate(async () =>
+    (await window.__STORY_NEXUS_E2E__?.getPersistedChapterContent())?.includes('universalSystemPromptId')
+  )).toBe(false);
   await page.reload();
   await page.waitForFunction(() => !!window.__STORY_NEXUS_E2E__?.getEditorSnapshot().currentChapterId);
   await expect(universalSelect).toContainText('None');

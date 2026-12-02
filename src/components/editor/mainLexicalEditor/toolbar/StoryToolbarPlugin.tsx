@@ -1,3 +1,4 @@
+import { isEditorE2E } from "@/features/ai/previewAi";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import {
@@ -75,7 +76,7 @@ const ALIGNMENT_OPTIONS: AlignmentOption[] = [
     { label: "Justify", value: "justify" },
 ];
 
-export function StoryToolbarPlugin() {
+export function StoryToolbarPlugin({ postgres = false } = {}) {
     const { showGenerationLabels, toggleGenerationLabels } = useEditorPreferencesStore();
     const [editor] = useLexicalComposerContext();
     const [canUndo, setCanUndo] = useState(false);
@@ -218,7 +219,7 @@ export function StoryToolbarPlugin() {
 
     const insertSceneBeat = () => {
         editor.update(() => {
-            const nodeKey = $insertSceneBeatBelowSelection();
+            const nodeKey = $insertSceneBeatBelowSelection(postgres ? crypto.randomUUID() : "");
             focusInsertedSceneBeat(nodeKey);
         });
     };
@@ -368,35 +369,37 @@ export function StoryToolbarPlugin() {
             <div className="sn-main-editor-toolbar-separator" />
 
             <div className="sn-main-editor-toolbar-desktop-extra">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="sn-main-editor-text-button"
-                        >
-                            Insert
-                            <ChevronDown className="h-4 w-4" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                        <DropdownMenuItem
-                            className="cursor-pointer"
-                            onClick={insertSceneBeat}
-                        >
-                            <Bot className="mr-2 h-4 w-4" />
-                            Scene Beat
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            className="cursor-pointer"
-                            onClick={insertImageGeneration}
-                        >
-                            <ImageIcon className="mr-2 h-4 w-4" />
-                            Image
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="sn-main-editor-text-button"
+                            >
+                                Insert
+                                <ChevronDown className="h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                            <DropdownMenuItem
+                                className="cursor-pointer"
+                                onClick={insertSceneBeat}
+                            >
+                                <Bot className="mr-2 h-4 w-4" />
+                                Scene Beat
+                            </DropdownMenuItem>
+                            {!postgres && isEditorE2E && (
+                                <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onClick={insertImageGeneration}
+                                >
+                                    <ImageIcon className="mr-2 h-4 w-4" />
+                                    Image
+                                </DropdownMenuItem>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
             </div>
 
             <div className="sn-main-editor-toolbar-separator" />
@@ -472,21 +475,17 @@ export function StoryToolbarPlugin() {
                         Increase font size
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                        className="sn-main-editor-mobile-menu-item"
-                        onClick={insertSceneBeat}
-                    >
+                    <DropdownMenuItem className="sn-main-editor-mobile-menu-item" onClick={insertSceneBeat}>
                         <Bot className="mr-2 h-4 w-4" />
                         Scene Beat
                         <span className="ml-auto text-xs text-muted-foreground">Alt+S</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                        className="sn-main-editor-mobile-menu-item"
-                        onClick={insertImageGeneration}
-                    >
-                        <ImageIcon className="mr-2 h-4 w-4" />
-                        Image
-                    </DropdownMenuItem>
+                    {!postgres && isEditorE2E && (
+                        <DropdownMenuItem className="sn-main-editor-mobile-menu-item" onClick={insertImageGeneration}>
+                            <ImageIcon className="mr-2 h-4 w-4" />
+                            Image
+                        </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     {ALIGNMENT_OPTIONS.map((option) => (
                         <DropdownMenuItem

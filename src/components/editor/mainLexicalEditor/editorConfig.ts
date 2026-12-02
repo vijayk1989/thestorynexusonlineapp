@@ -40,11 +40,17 @@ const theme: EditorThemeClasses = {
     },
 };
 
-export const mainLexicalEditorNodes: Array<Klass<LexicalNode>> = [
+export const writingEditorNodes: Array<Klass<LexicalNode>> = [
     HeadingNode,
     ListNode,
     ListItemNode,
     QuoteNode,
+];
+
+export const postgresEditorNodes = [...writingEditorNodes, SceneBeatNode, GeneratedProseNode];
+
+export const mainLexicalEditorNodes: Array<Klass<LexicalNode>> = [
+    ...writingEditorNodes,
     SceneBeatNode,
     AssetImageNode,
     ImageGenerationNode,

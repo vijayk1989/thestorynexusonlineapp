@@ -1,3 +1,4 @@
+import { isEditorE2E } from "@/features/ai/previewAi";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
@@ -294,6 +295,8 @@ export default function ChatInterface({ storyId, currentChapterId, onConfigurePr
         );
       }
     };
+
+    if (!isEditorE2E) return;
 
     // Reset context selections when story changes
     setSelectedItems([]);
@@ -1068,7 +1071,7 @@ export default function ChatInterface({ storyId, currentChapterId, onConfigurePr
                   {message.role === 'assistant' && (
                     <div className="flex items-center gap-1 mt-2 pt-1 border-t border-border/40">
                       {/* Regen button – only on the last assistant message */}
-                      {message.id === [...messages].reverse().find((m) => m.role === 'assistant')?.id && (
+                      {isEditorE2E && message.id === [...messages].reverse().find((m) => m.role === 'assistant')?.id && (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -1154,22 +1157,26 @@ export default function ChatInterface({ storyId, currentChapterId, onConfigurePr
     </div>
   ), [messages, editingMessageId, editingContent, streamingMessageId, isGenerating, agenticMode, selectedChat?.id, storyId, lorebookEntries]);
 
-  return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      <ResizablePanelGroup direction="vertical" autoSaveId="brainstorm-input-layout" className="min-h-0 min-w-0">
-      <ResizablePanel id="brainstorm-responses" order={1} defaultSize={55} minSize={20} role="region" aria-label="Brainstorm responses">
-      {/* Chat messages */}
+  const chatHistory = (
       <div className="h-full min-h-0 overflow-hidden p-4">
         <ScrollArea className="h-full pr-4">
           {messages.length === 0 ? (
             <div className="flex items-center justify-center h-full text-muted-foreground">
-              <p>No messages yet. Start a conversation!</p>
+              <p>{isEditorE2E ? "No messages yet. Start a conversation!" : "No saved messages."}</p>
             </div>
           ) : (
             renderedMessages
           )}
         </ScrollArea>
       </div>
+  );
+
+  return (
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+      {isEditorE2E ? (
+      <ResizablePanelGroup direction="vertical" autoSaveId="brainstorm-input-layout" className="min-h-0 min-w-0">
+      <ResizablePanel id="brainstorm-responses" order={1} defaultSize={55} minSize={20} role="region" aria-label="Brainstorm responses">
+        {chatHistory}
       </ResizablePanel>
       <ResizableHandle
         withHandle
@@ -1882,6 +1889,7 @@ export default function ChatInterface({ storyId, currentChapterId, onConfigurePr
       </div>
       </ResizablePanel>
       </ResizablePanelGroup>
+      ) : <div className="min-h-0 flex-1">{chatHistory}</div>}
 
       {/* Prompt preview dialog */}
       <PromptPreviewDialog

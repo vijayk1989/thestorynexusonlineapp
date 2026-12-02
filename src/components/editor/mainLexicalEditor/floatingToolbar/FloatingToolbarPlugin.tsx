@@ -1,3 +1,4 @@
+import { isEditorE2E } from "@/features/ai/previewAi";
 /**
  * FloatingToolbarPlugin — selection-aware floating toolbar with format buttons
  * and AI rewrite/expand actions.
@@ -269,7 +270,7 @@ function TextFormatFloatingToolbar({
                             </Button>
 
                             {/* AI section */}
-                            {!ai.isGenerating ? (
+                            {isEditorE2E && (!ai.isGenerating ? (
                                 <>
                                     <PromptSelectMenu
                                         isLoading={ai.isLoading}
@@ -332,7 +333,7 @@ function TextFormatFloatingToolbar({
                                         <span>Stop</span>
                                     </Button>
                                 </div>
-                            )}
+                            ))}
                         </div>
                     )}
                 </div>

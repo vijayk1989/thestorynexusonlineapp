@@ -10,17 +10,28 @@ import { usePromptDraftStore } from '../stores/usePromptDraftStore';
 
 export function PromptDraftList({ storyId, onLoad }: { storyId: string; onLoad?: (draft: PromptDraft) => void }) {
     const { drafts, loading, error, fetchDrafts, renameDraft, deleteDraft } = usePromptDraftStore();
+    useEffect(() => { void fetchDrafts(storyId); }, [storyId, fetchDrafts]);
+    return <PromptDraftRecords drafts={drafts.filter(draft => draft.storyId === storyId)} loading={loading}
+        error={error} renameDraft={renameDraft} deleteDraft={deleteDraft} onLoad={onLoad} />;
+}
+
+export type PromptDraftRecord = Omit<PromptDraft, 'updatedAt' | 'createdAt'> & { updatedAt: Date | string };
+
+export function PromptDraftRecords<T extends PromptDraftRecord>({ drafts, loading, error, renameDraft, deleteDraft, onLoad }: {
+    drafts: T[]; loading: boolean; error?: string;
+    renameDraft: (id: string, name: string) => Promise<unknown>;
+    deleteDraft: (id: string) => Promise<unknown>;
+    onLoad?: (draft: T) => void;
+}) {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [name, setName] = useState('');
-    const [deleteTarget, setDeleteTarget] = useState<PromptDraft | null>(null);
-    useEffect(() => { void fetchDrafts(storyId); }, [storyId, fetchDrafts]);
-    const visibleDrafts = drafts.filter(draft => draft.storyId === storyId);
+    const [deleteTarget, setDeleteTarget] = useState<T | null>(null);
 
     return <div className="space-y-3">
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {loading && <p role="status" className="text-sm text-muted-foreground">Loading prompt drafts...</p>}
-        {!loading && !error && !visibleDrafts.length && <p className="py-6 text-center text-sm text-muted-foreground">No prompt drafts saved for this story yet.</p>}
-        {visibleDrafts.map(draft => <article key={draft.id} aria-label={`Prompt draft: ${draft.name}`} className="min-w-0 space-y-3 rounded-lg border bg-card p-3">
+        {!loading && !error && !drafts.length && <p className="py-6 text-center text-sm text-muted-foreground">No prompt drafts saved for this story yet.</p>}
+        {drafts.map(draft => <article key={draft.id} aria-label={`Prompt draft: ${draft.name}`} className="min-w-0 space-y-3 rounded-lg border bg-card p-3">
             {editingId === draft.id ? <form className="flex gap-2" onSubmit={async event => {
                 event.preventDefault();
                 try { await renameDraft(draft.id, name); setEditingId(null); } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not rename prompt draft.'); }

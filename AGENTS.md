@@ -24,12 +24,13 @@ The user is comfortable with Codex running non-destructive local git inspection 
 
 The user is also comfortable with Codex running routine npm project commands, including:
 
+- `npm.cmd ci`
 - `npm.cmd install`
-- `npm.cmd run build`
+- `npm.cmd run build:postgres`
 - `npm.cmd run test:unit`
-- `npm.cmd run test:e2e:editor`
-- `npm.cmd run test:e2e:llm`
-- `npm.cmd run dev`
+- `npm.cmd run test:postgres`
+- `npm.cmd run test:postgres:llm`
+- `npm.cmd run dev:postgres`
 
 If one of these commands fails because of sandbox restrictions, rerun it with escalation and request an appropriate persistent prefix rule when useful.
 
@@ -39,15 +40,17 @@ Do not escalate destructive git commands such as `git reset`, `git checkout`, `g
 
 Run enough tests for the risk of the change. Do not leave testing as an afterthought.
 
+Use Postgres for routine verification. Run the archived IndexedDB suites only when the user explicitly requests them.
+
 ### Always Consider
 
-- `npm.cmd run build`
+- `npm.cmd run build:postgres`
   - Run after TypeScript, Vite, dependency, routing, AI service, database, or shared component changes.
 - `npm.cmd run test:unit`
-  - Run after service, utility, database helper, parser, backup/import/export, or other non-UI logic changes.
-- `npm.cmd run test:e2e:editor`
-  - Run after editor, Lexical, chapter content, SceneBeat insertion/removal, autosave, or editor layout changes.
-- `npm.cmd run test:e2e:llm`
+  - Run after changes to the Postgres Worker, parsers, or shared logic such as response rules and stream filtering.
+- `npm.cmd run test:postgres`
+  - Run after editor, database, Lexical, chapter content, SceneBeat insertion/removal, autosave, backup, or editor layout changes.
+- `npm.cmd run test:postgres:llm`
   - Run after local AI generation, prompt selection/defaults, SceneBeat generation, summary generation, streaming parsing, or model/provider routing changes.
 
 ### Local LLM Tests
@@ -80,11 +83,11 @@ In the final response, include:
 
 ## AI And Provider Safety
 
-- Local generation should use the configured local model when available.
+- In the local LLM test lane, generation should use the configured local model.
 - Do not silently fall back from local tests to paid providers.
 - Do not add API keys, secrets, or real user data to the repo.
 - Keep prompt/model defaults explicit when tests depend on them.
-- Prefer OpenAI-compatible local routes for generation and LM Studio native routes for health checks when using LM Studio.
+- Use OpenAI-compatible local routes for test generation and the LM Studio native route for health checks.
 
 ## Documentation Rules
 
@@ -99,28 +102,11 @@ Update docs when adding or changing:
 
 Use `docs/PLAYWRIGHT_EDITOR_TESTING.md` for Playwright/editor/LLM test notes.
 
-## Release Automation
+## Web Preview
 
-When the user says changes have been added, committed, and pushed, and asks to create a new release:
-
-1. Read the release version from `package.json` unless the user gives a specific version.
-2. Confirm the working tree is clean with `git status --short`. Do not create a release from a dirty tree unless the user explicitly asks.
-3. Confirm GitHub CLI auth with `gh auth status`. If `gh` is not in PATH on Windows, check `C:\Program Files\GitHub CLI\gh.exe`.
-4. Run a preview first:
-
-```powershell
-make -f Makefile release-dry-run VERSION=<version>
-```
-
-5. If the dry run shows the correct user-facing release body and assets, create the release:
-
-```powershell
-make -f Makefile release VERSION=<version>
-```
-
-Release notes live in `docs/releases/<version>.md`. The `## GitHub Release Body` section must be user-facing only: mention new user-visible features, upgrade notes, and the MSI users should download. Do not include maintainer checklists, command-line steps, `.sig`, `latest.json`, updater signing internals, or other development details in the public release body.
-
-The release command builds, tests, creates the signed MSI, generates updater metadata, creates and pushes the git tag, creates the GitHub release, and uploads the MSI, `.sig`, and `latest.json`. Do not commit generated release artifacts or local updater secrets.
+- Build static files with `npm.cmd run build` and serve `dist/` over HTTPS using the route fallback in `README.md`. Keep shared previews behind hosting-level access controls.
+- Keep the IndexedDB schema, serialized Lexical chapter content, and JSON import/export compatible with desktop backups. Tell users their drafts are saved in the current browser.
+- Keep generation, provider setup, and automatic provider discovery disabled in the web app. Enable the browser regression controls only in Vite development with `VITE_E2E=true`. The Chromium lane uses deterministic fixtures.
 
 ## UI Rules
 
@@ -141,8 +127,11 @@ The release command builds, tests, creates the signed MSI, generates updater met
 ## Current Useful Commands
 
 ```powershell
-npm.cmd run build
+npm.cmd ci
+npm.cmd run build:postgres
 npm.cmd run test:unit
-npm.cmd run test:e2e:editor
-npm.cmd run test:e2e:llm
+npx.cmd playwright install chromium
+docker compose -f compose.postgres.yml up -d --wait postgres
+npm.cmd run test:postgres
+npm.cmd run test:postgres:llm
 ```

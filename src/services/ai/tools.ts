@@ -1,3 +1,5 @@
+import { requireAiProviders } from '@/features/ai/previewAi';
+
 export const webSearchToolSchema = {
     type: "function",
     function: {
@@ -17,6 +19,8 @@ export const webSearchToolSchema = {
 };
 
 export async function executeTavilySearch(query: string, apiKey: string): Promise<string> {
+    requireAiProviders();
+
     if (!apiKey) {
         return JSON.stringify({ error: "Tavily API key not configured." });
     }
